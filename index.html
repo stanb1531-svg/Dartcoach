@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dartcoach</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#0f1412">
+<style>
+:root{--bg:#0b0f0e;--card:#141b18;--raise:#1d2622;--line:#28352f;--text:#eef3f0;--dim:#93a69c;--green:#2fbf71;--red:#ef5350;--amber:#f4b740}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,sans-serif}
+button,select,.btn{font:inherit;color:var(--text);background:var(--raise);border:1px solid var(--line);border-radius:10px;min-height:40px;padding:6px 12px;cursor:pointer}
+button[aria-pressed=true],button[aria-selected=true]{border-color:var(--green);color:var(--green)}
+.app{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1.15fr) minmax(0,1fr);grid-template-areas:"top" "stage" "panel";gap:8px;
+ padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+header{grid-area:top;display:flex;gap:8px;align-items:center;min-width:0}
+header .name{flex:1;min-width:0}
+h1{margin:0;font-size:1.05rem}
+#status{margin:0;color:var(--dim);font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#start{background:var(--green);border-color:var(--green);color:#052010;font-weight:700}
+#menu{position:fixed;z-index:5;right:8px;top:60px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:8px;box-shadow:0 10px 30px #000a}
+.file input{display:none}.file{display:flex;align-items:center;justify-content:center}
+.stage{grid-area:stage;display:flex;flex-direction:column;gap:6px;min-height:0;min-width:0}
+.screen{position:relative;flex:1;min-height:0;background:#000;border-radius:14px;overflow:hidden}
+.screen canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.screen.replaying #live{inset:auto 8px 8px auto;width:30%;height:32%;border:2px solid var(--green);border-radius:8px;background:#000;z-index:2;cursor:pointer}
+#hint{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:20px;color:var(--dim)}
+.controls{display:flex;gap:6px;align-items:center}
+.controls button{min-width:44px;padding:4px 8px}
+input[type=range]{flex:1;min-width:0;accent-color:var(--green)}
+.panel{grid-area:panel;display:flex;flex-direction:column;gap:6px;min-height:0;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#throws{display:flex;gap:6px;overflow-x:auto;flex:none}
+#throws button{flex:none;min-height:34px;padding:2px 10px}
+.view{flex:1;min-height:0;overflow:auto}
+ul{list-style:none;margin:0;padding:0}
+li{padding:7px 2px;border-bottom:1px solid var(--line)}
+li b{display:flex;justify-content:space-between;gap:8px}
+li small,.dim{color:var(--dim)}
+.goed{color:var(--green)}.let{color:var(--amber)}.werk{color:var(--red)}
+#viewBoard{display:flex;flex-direction:column;overflow:hidden}
+#hit{margin:0;text-align:center}
+.boardwrap{position:relative;flex:1;min-height:0}
+#board{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;touch-action:manipulation}
+@media (orientation:landscape){
+ .app{grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"top top" "stage panel"}
+}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="name"><h1>Dartcoach</h1><p id="status" role="status">Zet de camera opzij van je werparm.</p></div>
+  <button id="start">Start camera</button>
+  <button id="settings" aria-label="Instellingen" aria-expanded="false">⚙</button>
+</header>
+<div id="menu" hidden>
+  <label>Werparm <select id="arm"><option value="R">rechts</option><option value="L">links</option></select></label>
+  <button id="flip">Andere camera</button>
+  <label class="file btn">Video kiezen<input id="file" type="file" accept="video/*"></label>
+  <button id="sound" aria-pressed="true">Piep bij worp</button>
+</div>
+<main class="stage">
+  <div class="screen" id="screen">
+    <div id="hint">Zet je telefoon opzij van je werparm, op schouderhoogte.<br>Hoofd, schouder, elleboog en hand in beeld.</div>
+    <canvas id="replay" hidden></canvas>
+    <canvas id="live" width="480" height="640"></canvas>
+  </div>
+  <div class="controls" id="controls" hidden>
+    <button id="play">❚❚</button>
+    <input id="scrub" type="range" min="0" value="0" aria-label="Beeld kiezen">
+    <button data-speed="0.25" aria-pressed="true">¼</button>
+    <button data-speed="0.5" aria-pressed="false">½</button>
+    <button data-speed="1" aria-pressed="false">1×</button>
+    <button id="toLive">Live</button>
+  </div>
+</main>
+<section class="panel">
+  <div class="tabs" role="tablist">
+    <button role="tab" data-tab="viewReport" aria-selected="true">Analyse</button>
+    <button role="tab" data-tab="viewBoard" aria-selected="false">Bord</button>
+    <button role="tab" data-tab="viewSteady" aria-selected="false">Constantheid</button>
+  </div>
+  <div id="throws"></div>
+  <div class="view" id="viewReport"><ul id="report"><li class="dim">Gooi een pijl, dan verschijnt hier je analyse.</li></ul></div>
+  <div class="view" id="viewBoard" hidden><p id="hit" class="dim">Gooi eerst een pijl.</p><div class="boardwrap"><canvas id="board" width="600" height="600"></canvas></div></div>
+  <div class="view" id="viewSteady" hidden><ul id="consistency"><li class="dim">Na 3 worpen zie je hier hoe constant je gooit.</li></ul></div>
+</section>
+</div>
+<video id="video" playsinline muted hidden></video>
+
+<script type="module">
+const VERSION = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task';
+const $ = id => document.getElementById(id);
+const video = $('video'), live = $('live'), lctx = live.getContext('2d'), replay = $('replay'), rctx = replay.getContext('2d');
+
+let landmarker, stream, facing = 'environment', running = 0, fileUrl;
+let buffer = [], pending = null, lastThrowT = -10, throwsList = [], current = null, count = 0;
+let frame = 0, playing = true, speed = 0.25, replayClock = 0, lastTick = 0, soundOn = true, audio;
+
+const say = t => $('status').textContent = t;
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+
+async function loadModel() {
+  if (landmarker) return;
+  $('hint').hidden = true;
+  say('Bewegingsherkenning laden (eerste keer duurt even)…');
+  const { PoseLandmarker, FilesetResolver } = await import(VERSION + '/vision_bundle.mjs');
+  const files = await FilesetResolver.forVisionTasks(VERSION + '/wasm');
+  const make = delegate => PoseLandmarker.createFromOptions(files, {
+    baseOptions: { modelAssetPath: MODEL, delegate }, runningMode: 'VIDEO', numPoses: 1 });
+  try { landmarker = await make('GPU'); } catch { landmarker = await make('CPU'); }
+}
+
+function reset() {
+  running++; buffer = []; pending = null; lastThrowT = -10;
+  stream?.getTracks().forEach(t => t.stop()); stream = null;
+  video.pause(); video.srcObject = null; video.removeAttribute('src');
+  if (fileUrl) URL.revokeObjectURL(fileUrl), fileUrl = null;
+}
+
+async function startCamera() {
+  reset();
+  const run = running;
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error('camera werkt alleen via https of als lokaal bestand op een computer');
+    const s = await navigator.mediaDevices.getUserMedia({ audio: false,
+      video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } } });
+    if (run !== running) return s.getTracks().forEach(t => t.stop());
+    stream = s; video.srcObject = s; await video.play();
+    await loadModel();
+    if (run !== running) return;
+    say('Klaar. Gooi maar!');
+    loop(run, false);
+  } catch (e) { say('Starten lukt niet: ' + e.message); }
+}
+
+async function startFile(file) {
+  reset();
+  const run = running;
+  try {
+    await loadModel();
+    fileUrl = URL.createObjectURL(file); video.src = fileUrl; video.playbackRate = 0.5;
+    video.onended = () => { if (run === running) { finishPending(); say(throwsList.length ? 'Video klaar.' : 'Geen worp herkend. Film van opzij met de hele werparm in beeld.'); } };
+    await video.play();
+    say('Video analyseren…');
+    loop(run, true);
+  } catch (e) { say('Deze video lukt niet: ' + e.message); }
+}
+
+function loop(run, isFile) {
+  let lastVideoTime = -1;
+  const step = () => {
+    if (run !== running) return;
+    if (video.readyState >= 2 && video.currentTime !== lastVideoTime) {
+      lastVideoTime = video.currentTime;
+      try { processFrame(isFile ? video.currentTime : performance.now() / 1000); }
+      catch (e) { say('Fout bij analyseren: ' + e.message); return; }
+    }
+    requestAnimationFrame(step);
+  };
+  step();
+}
+
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+function angleAt(s, e, w) {
+  const a = { x: s.x - e.x, y: s.y - e.y }, b = { x: w.x - e.x, y: w.y - e.y };
+  const c = (a.x * b.x + a.y * b.y) / (Math.hypot(a.x, a.y) * Math.hypot(b.x, b.y) || 1);
+  return Math.acos(Math.max(-1, Math.min(1, c))) * 180 / Math.PI;
+}
+
+function processFrame(t) {
+  const scale = Math.min(1, 560 / Math.max(video.videoWidth, video.videoHeight));
+  const w = Math.round(video.videoWidth * scale), h = Math.round(video.videoHeight * scale);
+  if (live.width !== w || live.height !== h) live.width = w, live.height = h;
+  const image = document.createElement('canvas'); image.width = w; image.height = h;
+  image.getContext('2d').drawImage(video, 0, 0, w, h);
+
+  const lm = landmarker.detectForVideo(video, performance.now()).landmarks?.[0];
+  const ids = $('arm').value === 'R' ? [12, 14, 16] : [11, 13, 15];
+  let pose = null;
+  if (lm && ids.every(i => (lm[i].visibility ?? 1) > 0.5)) {
+    const p = i => ({ x: lm[i].x * w, y: lm[i].y * h });
+    const [S, E, W] = ids.map(p);
+    pose = { S, E, W, N: p(0), angle: angleAt(S, E, W) };
+    const prev = buffer.at(-1)?.pose;
+    if (prev) pose.angle = (pose.angle * 2 + prev.angle) / 3;
+  }
+  const sample = { t, image, pose };
+  lctx.drawImage(image, 0, 0); drawPose(lctx, pose);
+  buffer.push(sample);
+  while (buffer.length && t - buffer[0].t > 3) buffer.shift();
+  detectThrow();
+}
+
+// Een worp = snel strekken van de elleboog, met de arm omhoog.
+function detectThrow() {
+  const now = buffer.at(-1);
+  if (pending) { if (now.t - pending.t > 0.6) finishPending(); return; }
+  if (!now.pose || now.t - lastThrowT < 1.2) return;
+  const ref = [...buffer].reverse().find(s => now.t - s.t >= 0.08);
+  if (!ref?.pose) return;
+  const velocity = (now.pose.angle - ref.pose.angle) / (now.t - ref.t);
+  const { S, E } = now.pose, upper = dist(S, E);
+  if (velocity > 220 && E.y - S.y < 0.8 * upper) pending = { t: now.t };
+}
+
+function finishPending() {
+  if (!pending) return;
+  const trigger = pending.t; pending = null;
+  const list = buffer.filter(s => s.t >= trigger - 1.5 && s.t <= trigger + 0.6);
+  const valid = list.map((s, i) => ({ ...s, i })).filter(s => s.pose);
+  const before = valid.filter(s => s.t <= trigger && s.t >= trigger - 0.8);
+  if (!before.length) return;
+  const back = before.reduce((a, b) => b.pose.angle < a.pose.angle ? b : a);
+  const after = valid.filter(s => s.i > back.i && s.t <= trigger + 0.6);
+  if (after.length < 3) return;
+  const end = after.reduce((a, b) => b.pose.angle > a.pose.angle ? b : a);
+  if (end.pose.angle - back.pose.angle < 35) return;
+  if (back.pose.W.y > back.pose.E.y + 0.35 * dist(back.pose.S, back.pose.E)) return;
+
+  // Loslaten is niet te zien; schatting: moment van hoogste handsnelheid.
+  let release = after[0], best = 0, prev = back;
+  for (const s of after) {
+    if (s.i > end.i) break;
+    const v = dist(s.pose.W, prev.pose.W) / (s.t - prev.t || 1);
+    if (v > best) best = v, release = s;
+    prev = s;
+  }
+  // Start van de achterzwaai: verst gestrekte stand vlak voor het buigen.
+  const lead = valid.filter(s => s.i <= back.i && back.t - s.t <= 0.9);
+  const top = Math.max(...lead.map(s => s.pose.angle));
+  const begin = lead.findLast(s => s.pose.angle >= top - 5);
+
+  const unit = dist(back.pose.S, back.pose.E) || 1;
+  const swing = valid.filter(s => s.i >= back.i && s.i <= release.i);
+  const whole = valid.filter(s => s.i >= back.i && s.i <= end.i);
+  const drift = (set, key) => Math.max(...set.map(s => dist(s.pose[key], back.pose[key]))) / unit * 100;
+
+  lastThrowT = trigger;
+  const result = {
+    nr: ++count, frames: list, back: back.i, release: release.i, end: end.i,
+    metrics: {
+      elbow: drift(swing, 'E'), head: drift(whole, 'N'), shoulder: drift(whole, 'S'),
+      follow: end.pose.angle, backAngle: back.pose.angle, releaseAngle: release.pose.angle,
+      tempo: Math.max(0, release.t - back.t), backTime: Math.max(0, back.t - begin.t)
+    }
+  };
+  throwsList.push(result);
+  if (throwsList.length > 30) throwsList.shift();
+  if (throwsList.length > 5) throwsList.at(-6).frames = null; // beelden kosten veel geheugen
+  beep(); show(result); history();
+  say('Worp ' + result.nr + ' geanalyseerd. Gooi gerust door.');
+}
+
+const rate = (v, good, ok) => v <= good ? 'goed' : v <= ok ? 'let' : 'werk';
+function judge(m) {
+  const row = (name, value, level, tip) => ({ name, value, level, tip });
+  const r = v => Math.round(v);
+  return [
+    row('Elleboog stil', r(m.elbow) + '% verschuiving', rate(m.elbow, 18, 32),
+      ['Je elleboog blijft mooi op zijn plek.', 'Je elleboog beweegt iets mee. Laat alleen je onderarm scharnieren.', 'Je elleboog schuift duidelijk. Richt hem naar het bord en houd hem daar tot na het loslaten.']),
+    row('Doorzwaai', r(m.follow) + '° gestrekt', rate(180 - m.follow, 30, 50),
+      ['Je strekt je arm goed door.', 'Strek je arm nog iets verder richting je doel.', 'Je stopt je worp te vroeg. Wijs na het loslaten met je vingers naar het doel.']),
+    row('Hoofd stil', r(m.head) + '% beweging', rate(m.head, 12, 25),
+      ['Je hoofd blijft rustig.', 'Je hoofd beweegt een beetje mee.', 'Je hoofd beweegt veel. Zet meer gewicht vast op je voorste been.']),
+    row('Schouder stil', r(m.shoulder) + '% beweging', rate(m.shoulder, 12, 25),
+      ['Je werpt vanuit je onderarm.', 'Je schouder doet iets mee.', 'Je duwt vanuit je schouder of romp. Houd je bovenlijf stil.'])
+  ];
+}
+
+function show(t) {
+  current = t; frame = 0; playing = !!t.frames; replayClock = 0;
+  $('play').textContent = '❚❚';
+  showReplay(!!t.frames);
+  markThrows(); drawBoard();
+  if (t.frames) {
+    replay.width = t.frames[0].image.width; replay.height = t.frames[0].image.height;
+    $('scrub').max = t.frames.length - 1;
+  }
+  const m = t.metrics, words = { goed: 'goed', let: 'let op', werk: 'verbeteren' }, index = { goed: 0, let: 1, werk: 2 };
+  $('report').innerHTML = judge(m).map(x =>
+    `<li><b>${x.name}<span class="${x.level}">${words[x.level]}</span></b>${x.tip[index[x.level]]}<br><small>${x.value}</small></li>`).join('') +
+    `<li><small>Achterzwaai ${Math.round(m.backAngle)}° · loslaten ±${Math.round(m.releaseAngle)}° · achterzwaai ${m.backTime.toFixed(2)} s · naar voren ${m.tempo.toFixed(2)} s</small></li>`;
+  drawReplay();
+}
+
+function markThrows() {
+  [...$('throws').children].forEach(b => b.setAttribute('aria-pressed', +b.dataset.nr === current?.nr));
+}
+function history() {
+  $('throws').replaceChildren(...throwsList.map(t => {
+    const b = document.createElement('button'); b.dataset.nr = t.nr; b.textContent = 'Worp ' + t.nr + (t.hit ? ' · ' + t.hit.label : '');
+    b.onclick = () => show(t); return b;
+  }));
+  markThrows(); $('throws').scrollLeft = 1e6;
+  if (throwsList.length < 3) { $('consistency').innerHTML = '<li>Na 3 worpen zie je hier hoe constant je gooit.</li>'; return; }
+  const sd = key => { const v = throwsList.map(t => t.metrics[key]), a = v.reduce((x, y) => x + y) / v.length;
+    return Math.sqrt(v.reduce((x, y) => x + (y - a) ** 2, 0) / v.length); };
+  $('consistency').innerHTML = [['Stand achterzwaai', sd('backAngle'), 5, 10, '°'], 
+    ['Doorzwaai', sd('follow'), 6, 12, '°'], ['Tempo naar voren', sd('tempo') * 1000, 30, 60, ' ms']]
+    .map(([n, v, g, o, u]) => { const l = rate(v, g, o); return `<li><b>${n}<span class="${l}">${{ goed: 'constant', let: 'wisselt iets', werk: 'wisselt veel' }[l]}</span></b><small>spreiding ±${Math.round(v)}${u}</small></li>`; }).join('');
+}
+
+function drawPose(ctx, pose) {
+  if (!pose) return;
+  const { S, E, W, N, angle } = pose, k = ctx.canvas.width / 480;
+  ctx.lineWidth = 5 * k; ctx.lineCap = 'round'; ctx.strokeStyle = '#2fbf71';
+  ctx.beginPath(); ctx.moveTo(S.x, S.y); ctx.lineTo(E.x, E.y); ctx.lineTo(W.x, W.y); ctx.stroke();
+  ctx.fillStyle = '#fff';
+  for (const p of [S, E, W, N]) { ctx.beginPath(); ctx.arc(p.x, p.y, 6 * k, 0, 7); ctx.fill(); }
+  ctx.font = `bold ${22 * k}px system-ui`; ctx.lineWidth = 4 * k; ctx.strokeStyle = '#000';
+  ctx.strokeText(Math.round(angle) + '°', E.x + 12 * k, E.y + 28 * k); ctx.fillText(Math.round(angle) + '°', E.x + 12 * k, E.y + 28 * k);
+}
+
+function drawReplay() {
+  if (!current?.frames) return;
+  const f = current.frames[frame], k = replay.width / 480;
+  rctx.drawImage(f.image, 0, 0);
+  rctx.lineWidth = 3 * k;
+  for (const [key, color] of [['W', '#f4b740'], ['E', '#4fc3f7']]) { // baan van hand en elleboog
+    rctx.strokeStyle = color; rctx.beginPath(); let started = false;
+    for (let i = current.back; i <= Math.min(frame, current.end); i++) {
+      const p = current.frames[i].pose?.[key]; if (!p) continue;
+      started ? rctx.lineTo(p.x, p.y) : rctx.moveTo(p.x, p.y); started = true;
+    }
+    rctx.stroke();
+  }
+  drawPose(rctx, f.pose);
+  const label = 'Worp ' + current.nr + ' · ' + (frame < current.back ? 'Voorbereiding' : frame < current.release ? 'Achterzwaai → werpen' : frame <= current.release + 2 ? 'Loslaten (geschat)' : 'Doorzwaai');
+  rctx.font = `bold ${20 * k}px system-ui`; rctx.fillStyle = '#000a'; rctx.fillRect(0, 0, replay.width, 34 * k);
+  rctx.fillStyle = '#fff'; rctx.fillText(label, 10 * k, 24 * k);
+  $('scrub').value = frame;
+}
+
+function tick(now) {
+  const dt = Math.min(0.1, (now - lastTick) / 1000); lastTick = now;
+  if (playing && current?.frames) {
+    const f = current.frames, t0 = f[0].t, length = f.at(-1).t - t0;
+    replayClock += dt * speed;
+    if (replayClock > length + 0.4) replayClock = 0;
+    let i = f.findIndex(s => s.t - t0 >= replayClock);
+    frame = i < 0 ? f.length - 1 : i;
+    drawReplay();
+  }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+function beep() {
+  if (!soundOn || !audio) return;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.frequency.value = 880; g.gain.value = 0.15; o.connect(g).connect(audio.destination);
+  o.start(); o.stop(audio.currentTime + 0.15);
+}
+const unlock = () => { audio ??= new AudioContext(); audio.resume(); };
+
+$('start').onclick = () => { unlock(); startCamera(); };
+$('flip').onclick = () => { facing = facing === 'environment' ? 'user' : 'environment'; if (stream) startCamera(); };
+$('file').onchange = e => { unlock(); if (e.target.files[0]) startFile(e.target.files[0]); e.target.value = ''; };
+$('sound').onclick = e => { soundOn = !soundOn; e.target.setAttribute('aria-pressed', soundOn); };
+$('play').onclick = e => { playing = !playing; e.target.textContent = playing ? '❚❚' : '▶'; };
+$('scrub').oninput = e => { playing = false; $('play').textContent = '▶'; frame = +e.target.value;
+  replayClock = current.frames[frame].t - current.frames[0].t; drawReplay(); };
+document.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => {
+  speed = +b.dataset.speed;
+  document.querySelectorAll('[data-speed]').forEach(o => o.setAttribute('aria-pressed', o === b));
+});
+function showReplay(on) {
+  $('replay').hidden = !on; $('controls').hidden = !on; $('screen').classList.toggle('replaying', on);
+}
+$('toLive').onclick = () => showReplay(false);
+live.onclick = () => showReplay(false);
+$('settings').onclick = () => { $('menu').hidden = !$('menu').hidden; $('settings').setAttribute('aria-expanded', !$('menu').hidden); };
+$('menu').addEventListener('click', e => { if (e.target.closest('#flip,#file')) $('menu').hidden = true; });
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('[data-tab]').forEach(o => { o.setAttribute('aria-selected', o === b); $(o.dataset.tab).hidden = o !== b; });
+});
+
+// Dartbord: tik aan waar de pijl zat. Maten in mm van een echt bord.
+const NUMBERS = [20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
+const board = $('board'), bctx = board.getContext('2d'), C = 300, MM = 245 / 170;
+function drawBoard() {
+  const disc = (r, color) => { bctx.fillStyle = color; bctx.beginPath(); bctx.arc(C, C, r * MM, 0, 7); bctx.fill(); };
+  bctx.clearRect(0, 0, 600, 600); bctx.fillStyle = '#000'; bctx.beginPath(); bctx.arc(C, C, 298, 0, 7); bctx.fill();
+  NUMBERS.forEach((n, i) => {
+    const a = i * Math.PI / 10 - Math.PI / 2, even = i % 2 === 0;
+    for (const [r, color] of [[170, even ? '#d33c39' : '#1f9d5c'], [162, even ? '#161616' : '#eadfc4'], [107, even ? '#d33c39' : '#1f9d5c'], [99, even ? '#161616' : '#eadfc4']]) {
+      bctx.fillStyle = color; bctx.beginPath(); bctx.moveTo(C, C); bctx.arc(C, C, r * MM, a - Math.PI / 20, a + Math.PI / 20); bctx.fill();
+    }
+    bctx.fillStyle = '#fff'; bctx.font = 'bold 28px system-ui'; bctx.textAlign = 'center'; bctx.textBaseline = 'middle';
+    bctx.fillText(n, C + Math.cos(a) * 272, C + Math.sin(a) * 272);
+  });
+  disc(15.9, '#1f9d5c'); disc(6.35, '#d33c39');
+  for (const t of [...throwsList.filter(t => t !== current), current]) {
+    if (!t?.hit) continue;
+    bctx.fillStyle = t === current ? '#4fc3f7' : '#f4b740'; bctx.strokeStyle = '#000'; bctx.lineWidth = 3;
+    bctx.beginPath(); bctx.arc(t.hit.x, t.hit.y, t === current ? 12 : 8, 0, 7); bctx.fill(); bctx.stroke();
+  }
+  $('hit').textContent = !current ? 'Gooi eerst een pijl.' : current.hit
+    ? `Worp ${current.nr}: ${current.hit.label} (${current.hit.points} punten)` : `Worp ${current.nr}: tik aan waar je pijl zat.`;
+}
+function scoreAt(x, y) {
+  const r = Math.hypot(x - C, y - C) / MM;
+  if (r <= 6.35) return { label: 'Bull', points: 50 };
+  if (r <= 15.9) return { label: '25', points: 25 };
+  if (r > 170) return { label: 'Mis', points: 0 };
+  const turn = (Math.atan2(y - C, x - C) * 180 / Math.PI + 90 + 9 + 360) % 360, n = NUMBERS[Math.floor(turn / 18)];
+  if (r >= 162) return { label: 'D' + n, points: 2 * n };
+  if (r >= 99 && r <= 107) return { label: 'T' + n, points: 3 * n };
+  return { label: String(n), points: n };
+}
+board.onclick = e => {
+  if (!current) return;
+  const box = board.getBoundingClientRect(), size = Math.min(box.width, box.height);
+  const x = (e.clientX - box.left - (box.width - size) / 2) * 600 / size, y = (e.clientY - box.top - (box.height - size) / 2) * 600 / size;
+  if (x < 0 || y < 0 || x > 600 || y > 600) return;
+  current.hit = { x, y, ...scoreAt(x, y) };
+  drawBoard(); history();
+};
+drawBoard();
+</script>
+</body>
+</html>
