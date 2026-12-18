@@ -1,0 +1,169 @@
+{
+ "updated": "2026-12-18",
+ "source": "Sky Sports",
+ "sourceUrl": "https://www.skysports.com/darts/news/13622245/world-darts-championship-2027-schedule-fixtures-results-and-order-of-play-from-alexandra-palace-as-luke-littler-defends-title",
+ "liveUrl": "https://www.skysports.com/darts/schedule",
+ "moreUrl": "https://www.live-darts.com/pdc-darts-news/pdc-world-championship/pdc-world-darts-championship-2026-27-schedule/",
+ "days": [
+  {
+   "date": "2026-12-18",
+   "title": "WK Darts, ronde 1",
+   "sessions": [
+    {
+     "name": "Middagsessie",
+     "start": "2026-12-18T12:30:00Z",
+     "matches": [
+      "Brendan Dolan – Ryuta Arihara",
+      "(27) Ryan Joyce – Leon Weber",
+      "Peter Wright – Henry Coates",
+      "(12) Martin Schindler – Mario Vandenbogaerde"
+     ]
+    },
+    {
+     "name": "Avondsessie",
+     "start": "2026-12-18T19:00:00Z",
+     "matches": [
+      "Mickey Mansell – Cam Crabtree",
+      "Keane Barry – Fallon Sherrock",
+      "(6) Michael van Gerwen – Jose Marques",
+      "(29) William O’Connor – Lihao Wen"
+     ]
+    }
+   ]
+  },
+  {
+   "date": "2026-12-19",
+   "title": "WK Darts, ronde 1",
+   "sessions": [
+    {
+     "name": "Middagsessie",
+     "start": "2026-12-19T12:30:00Z",
+     "matches": [
+      "Richard Veenstra – Man Lok Leung",
+      "David Chisnall – Lisa Ashton",
+      "(21) Krzysztof Ratajski – Jim Long",
+      "(15) Danny Noppert – Brayden Hall"
+     ]
+    },
+    {
+     "name": "Avondsessie",
+     "start": "2026-12-19T19:00:00Z",
+     "matches": [
+      "Mike De Decker – Nitin Kumar",
+      "Ricardo Pietreczko – Daniel Klose",
+      "(9) Nathan Aspinall – Jimmy van Schie",
+      "(19) Luke Woodhouse – Ben Robb"
+     ]
+    }
+   ]
+  }
+ ],
+ "ranges": [
+  {
+   "from": "2026-12-20",
+   "to": "2026-12-23",
+   "name": "WK Darts, ronde 2",
+   "note": "Best of 5 sets. Onder meer Luke Littler – Maik Kuivenhoven, Joe Cullen – Scott Williams en Cor Dekker – Ian White staan in de loting. Op welke dag en tijd precies, wordt pas kort van tevoren bekend."
+  },
+  {
+   "from": "2026-12-27",
+   "to": "2026-12-29",
+   "name": "WK Darts, ronde 3",
+   "note": "Best of 7 sets. De wedstrijden volgen na ronde 2."
+  },
+  {
+   "from": "2026-12-29",
+   "to": "2026-12-30",
+   "name": "WK Darts, ronde 4",
+   "note": "Best of 7 sets (laatste 16). De wedstrijden volgen na ronde 3."
+  },
+  {
+   "from": "2027-01-01",
+   "to": "2027-01-01",
+   "name": "WK Darts, kwartfinales",
+   "note": "Best of 9 sets."
+  },
+  {
+   "from": "2027-01-02",
+   "to": "2027-01-02",
+   "name": "WK Darts, halve finales",
+   "note": "Best of 11 sets."
+  },
+  {
+   "from": "2027-01-03",
+   "to": "2027-01-03",
+   "name": "WK Darts, finale",
+   "note": "Best of 13 sets."
+  }
+ ],
+ "calendar": [
+  {
+   "name": "WK Darts 2026/27",
+   "from": "2026-12-11",
+   "to": "2027-01-03",
+   "place": "Alexandra Palace, Londen"
+  },
+  {
+   "name": "Winmau World Masters",
+   "from": "2027-01-27",
+   "to": "2027-01-31",
+   "place": "Milton Keynes"
+  },
+  {
+   "name": "Premier League Darts, start",
+   "from": "2027-02-04",
+   "to": "2027-02-04",
+   "place": "Glasgow"
+  },
+  {
+   "name": "Premier League Darts, finale",
+   "from": "2027-05-27",
+   "to": "2027-05-27",
+   "place": "The O2, Londen"
+  },
+  {
+   "name": "World Cup of Darts",
+   "from": "2027-06-10",
+   "to": "2027-06-13",
+   "place": "Frankfurt"
+  },
+  {
+   "name": "European Open",
+   "from": "2027-06-18",
+   "to": "2027-06-20",
+   "place": "Salzburg"
+  },
+  {
+   "name": "World Matchplay",
+   "from": "2027-07-17",
+   "to": "2027-07-25",
+   "place": "Blackpool"
+  },
+  {
+   "name": "World Grand Prix",
+   "from": "2027-09-27",
+   "to": "2027-10-03",
+   "place": "Leicester"
+  },
+  {
+   "name": "European Championship",
+   "from": "2027-10-26",
+   "to": "2027-10-31",
+   "place": "Dortmund"
+  },
+  {
+   "name": "Grand Slam of Darts",
+   "from": "2027-11-06",
+   "to": "2027-11-14",
+   "place": "Wolverhampton"
+  },
+  {
+   "name": "Players Championship Finals",
+   "from": "2027-11-26",
+   "to": "2027-11-28",
+   "place": "Minehead"
+  }
+ ],
+ "calendarSource": "William Hill (PDC-kalender 2027)",
+ "calendarUrl": "https://news.williamhill.com/darts/pdc-darts-calendar-2027/"
+}
