@@ -6,7 +6,7 @@
 <title>Dartcoach</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<meta name="theme-color" content="#f3f8ff">
+<meta name="theme-color" content="#f6f4ee">
 <style>
 :root{--bg:#f3f8ff;--card:#fff;--raise:#eaf3ff;--line:#d3e2f5;--text:#12263f;--dim:#5b7390;--accent:#1a56c4;--accent-d:#0f3f94;--soft:#d9e6fb;--good:#17935d;--warn:#c27a00;--bad:#d4443e;--shadow:0 2px 12px #1a56c41f}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -197,6 +197,24 @@ a.btn{color:var(--text)}
 .fact button{margin-top:10px;background:#ffffff22;border-color:#ffffff55;color:#fff}
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:50;width:100%;height:100%}
 details.box>summary{list-style:revert}
+
+/* v6 dartbord-thema */
+:root{--red:#d8282f;--green:#1d8a4b;--cream:#f7e8c4;--ink:#171a21;--gold:#f2b705}
+body{background:radial-gradient(circle at 0 0,#ffe3dc,transparent 40%),radial-gradient(circle at 100% 0,#dff3e4,transparent 38%),radial-gradient(circle at 100% 100%,#fff0cf,transparent 42%),radial-gradient(circle at 0 100%,#dfeaff,transparent 40%),#f6f4ee}
+.hero,.fact{background:conic-gradient(from 0deg at 100% 0,#171a21 0 12.5%,#d8282f 0 25%,#171a21 0 37.5%,#1d8a4b 0 50%,#171a21 0 62.5%,#d8282f 0 75%,#171a21 0 87.5%,#1d8a4b 0);position:relative;border:2px solid var(--gold)}
+.hero::before,.fact::before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,#0b2f73f2 30%,#0b2f7388 70%,#0b2f7300);pointer-events:none}
+.hero>*,.fact>*{position:relative}
+.box,.pc,.dcard,.panel{border-top:4px solid var(--red)}
+.box:nth-of-type(3n+2),.dcard:nth-child(3n+2){border-top-color:var(--green)}
+.box:nth-of-type(3n),.dcard:nth-child(3n){border-top-color:var(--gold)}
+.pc.on,.pc[aria-current=true]{border-color:var(--green)}
+button.primary,#start,.go{background:linear-gradient(180deg,#25a35c,#1d8a4b);border-color:#16703b;color:#fff;box-shadow:0 3px 0 #16703b}
+.nav{border-top:4px solid transparent;border-image:repeating-linear-gradient(90deg,#d8282f 0 14px,#171a21 0 28px,#1d8a4b 0 42px,#f7e8c4 0 56px) 4}
+.nav button[aria-selected=true]{background:var(--red);color:#fff}
+.pill{background:var(--cream);color:#7a3b00}
+.pill.on{background:var(--red);color:#fff}
+.presets button[aria-pressed=true],.tabs2 button[aria-pressed=true],.tabs2 button[aria-selected=true]{background:var(--cream);border-color:var(--gold);color:var(--ink)}
+.dcard.nl{border-color:#f0a35c;background:linear-gradient(135deg,#fff,#ffe9cf)}
 @media (min-width:700px){.dgrid{grid-template-columns:1fr 1fr}}
 </style>
 </head>
