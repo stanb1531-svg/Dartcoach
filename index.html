@@ -39,7 +39,7 @@ h1{font-size:1.15rem}
 .controls button{min-width:44px;padding:4px 8px}
 input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
 .panel{grid-area:panel;display:flex;flex-direction:column;gap:6px;min-height:0;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:8px;box-shadow:var(--shadow)}
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 #throws{display:flex;gap:6px;overflow-x:auto;flex:none}
 #throws button{flex:none;min-height:34px;padding:2px 10px}
 .view{flex:1;min-height:0;overflow:auto}
@@ -215,6 +215,10 @@ button.primary,#start,.go{background:linear-gradient(180deg,#25a35c,#1d8a4b);bor
 .pill.on{background:var(--red);color:#fff}
 .presets button[aria-pressed=true],.tabs2 button[aria-pressed=true],.tabs2 button[aria-selected=true]{background:var(--cream);border-color:var(--gold);color:var(--ink)}
 .dcard.nl{border-color:#f0a35c;background:linear-gradient(135deg,#fff,#ffe9cf)}
+
+.drill{color:var(--green);font-weight:600}
+.botturn .g-input{opacity:.5;pointer-events:none}
+.presets{grid-template-columns:repeat(3,1fr)}
 @media (min-width:700px){.dgrid{grid-template-columns:1fr 1fr}}
 </style>
 </head>
@@ -253,10 +257,12 @@ button.primary,#start,.go{background:linear-gradient(180deg,#25a35c,#1d8a4b);bor
     <button role="tab" data-tab="viewReport" aria-selected="true">Analyse</button>
     <button role="tab" data-tab="viewBoard" aria-selected="false">Bord</button>
     <button role="tab" data-tab="viewSteady" aria-selected="false">Constantheid</button>
+    <button role="tab" data-tab="viewFocus" aria-selected="false">Tips</button>
   </div>
   <div id="throws"></div>
   <div class="view" id="viewReport"><ul id="report"><li class="dim">Gooi een pijl, dan verschijnt hier je analyse.</li></ul></div>
   <div class="view" id="viewBoard" hidden><p id="hit" class="dim">Gooi eerst een pijl.</p><div class="boardwrap"><canvas id="board" width="600" height="600"></canvas></div></div>
+  <div class="view" id="viewFocus" hidden><ul id="focus"><li class="dim">Gooi minstens 2 pijlen, dan zie je hier waar je het meest kunt winnen.</li></ul></div>
   <div class="view" id="viewSteady" hidden><ul id="consistency"><li class="dim">Na 3 worpen zie je hier hoe constant je gooit.</li></ul></div>
 </section>
 </div>
@@ -365,10 +371,12 @@ function processFrame(t) {
   const lm = landmarker.detectForVideo(video, performance.now()).landmarks?.[0];
   const ids = $('arm').value === 'R' ? [12, 14, 16] : [11, 13, 15];
   let pose = null;
-  if (lm && ids.every(i => (lm[i].visibility ?? 1) > 0.5)) {
+  if (lm && ids.every(i => (lm[i].visibility ?? 1) > 0.55)) {
     const p = i => ({ x: lm[i].x * w, y: lm[i].y * h });
     const [S, E, W] = ids.map(p);
-    pose = { S, E, W, N: p(0), angle: angleAt(S, E, W) };
+    const fi = $('arm').value === 'R' ? 20 : 19;
+    const F = (lm[fi].visibility ?? 0) > 0.4 ? p(fi) : null;
+    pose = { S, E, W, F, N: p(0), angle: angleAt(S, E, W) };
     const prev = buffer.at(-1)?.pose;
     if (prev) pose.angle = (pose.angle * 2 + prev.angle) / 3;
   }
@@ -379,21 +387,26 @@ function processFrame(t) {
   detectThrow();
 }
 
-// Een worp = snel strekken van de elleboog, met de arm omhoog.
+// Een worp = bewegen vanuit een gebogen elleboog, snel strekken, terwijl schouder en lichaam vrij stil blijven.
 function detectThrow() {
   const now = buffer.at(-1);
   if (pending) { if (now.t - pending.t > 0.6) finishPending(); return; }
   if (!now.pose || now.t - lastThrowT < 1.2) return;
   const ref = [...buffer].reverse().find(s => now.t - s.t >= 0.08);
-  if (!ref?.pose) return;
+  if (!ref?.pose || ref.pose.angle > 135) return;
   const velocity = (now.pose.angle - ref.pose.angle) / (now.t - ref.t);
-  const { S, E } = now.pose, upper = dist(S, E);
-  if (velocity > 220 && E.y - S.y < 0.8 * upper) pending = { t: now.t };
+  const { S, E } = now.pose, upper = dist(S, E) || 1;
+  if (velocity < 260 || E.y - S.y > 0.8 * upper) return;
+  // schouder moet de laatste halve seconde redelijk stilstaan (anders loop of reik je gewoon)
+  const recent = buffer.filter(s => s.pose && now.t - s.t <= 0.5);
+  if (recent.length && Math.max(...recent.map(s => dist(s.pose.S, now.pose.S))) > 0.5 * upper) return;
+  pending = { t: now.t };
 }
 
 function finishPending() {
   if (!pending) return;
   const trigger = pending.t; pending = null;
+  const skip = why => say('Beweging genegeerd: ' + why + '.');
   const list = buffer.filter(s => s.t >= trigger - 1.5 && s.t <= trigger + 0.6);
   const valid = list.map((s, i) => ({ ...s, i })).filter(s => s.pose);
   const before = valid.filter(s => s.t <= trigger && s.t >= trigger - 0.8);
@@ -402,26 +415,51 @@ function finishPending() {
   const after = valid.filter(s => s.i > back.i && s.t <= trigger + 0.6);
   if (after.length < 3) return;
   const end = after.reduce((a, b) => b.pose.angle > a.pose.angle ? b : a);
-  if (end.pose.angle - back.pose.angle < 35) return;
-  if (back.pose.W.y > back.pose.E.y + 0.35 * dist(back.pose.S, back.pose.E)) return;
+  const unit = dist(back.pose.S, back.pose.E) || 1;
+
+  // Poortjes: alleen echte dartworpen komen erdoor.
+  if (end.pose.angle - back.pose.angle < 40 || back.pose.angle > 125 || end.pose.angle < 135) return skip('geen volledige werpbeweging');
+  if (back.pose.W.y > back.pose.E.y + 0.35 * unit) return skip('arm niet in werphouding');
+  const dur = end.t - back.t;
+  if (dur < 0.1 || dur > 0.9) return skip('verkeerd tempo voor een worp');
+  let peak = 0;
+  for (let k = 1; k < valid.length; k++) {
+    const a = valid[k - 1], b = valid[k];
+    if (b.i > back.i && b.i <= end.i && b.t > a.t) peak = Math.max(peak, (b.pose.angle - a.pose.angle) / (b.t - a.t));
+  }
+  if (peak < 250) return skip('te langzaam voor een worp');
+  const upTo = valid.filter(s => s.i <= end.i && s.t >= back.t - 0.5);
+  if (Math.max(...upTo.map(s => dist(s.pose.S, back.pose.S))) > 0.45 * unit) return skip('je hele lichaam beweegt mee');
 
   // Loslaten is niet te zien; schatting: moment van hoogste handsnelheid.
-  let release = after[0], best = 0, prev = back;
+  let release = after[0], best = 0, prev = back, path = 0;
   for (const s of after) {
     if (s.i > end.i) break;
-    const v = dist(s.pose.W, prev.pose.W) / (s.t - prev.t || 1);
+    const d = dist(s.pose.W, prev.pose.W), v = d / (s.t - prev.t || 1);
+    path += d;
     if (v > best) best = v, release = s;
     prev = s;
   }
+  if (path < 0.6 * unit) return skip('hand beweegt te weinig');
+  if (release.pose.W.y > release.pose.E.y + 0.5 * unit) return skip('hand zakt naar beneden');
+  const swing = valid.filter(s => s.i >= back.i && s.i <= release.i);
+  if (Math.max(...swing.map(s => dist(s.pose.E, back.pose.E))) > 0.55 * unit) return skip('elleboog beweegt te veel (reiken?)');
+  if (Math.max(...valid.filter(s => s.i >= back.i && s.i <= end.i).map(s => dist(s.pose.E, back.pose.E))) > 0.75 * unit) return skip('elleboog beweegt te veel (reiken?)');
+
   // Start van de achterzwaai: verst gestrekte stand vlak voor het buigen.
   const lead = valid.filter(s => s.i <= back.i && back.t - s.t <= 0.9);
   const top = Math.max(...lead.map(s => s.pose.angle));
   const begin = lead.findLast(s => s.pose.angle >= top - 5);
 
-  const unit = dist(back.pose.S, back.pose.E) || 1;
-  const swing = valid.filter(s => s.i >= back.i && s.i <= release.i);
   const whole = valid.filter(s => s.i >= back.i && s.i <= end.i);
   const drift = (set, key) => Math.max(...set.map(s => dist(s.pose[key], back.pose[key]))) / unit * 100;
+  // nazwaai: hoe lang blijft de arm gestrekt na het strekken
+  let holdEnd = end.t;
+  for (const s of valid) if (s.i > end.i && s.pose.angle >= end.pose.angle - 10) holdEnd = s.t; else if (s.i > end.i) break;
+  // polsbeweging: bereik van de hoek tussen onderarm en hand
+  const hand = swing.concat(valid.filter(s => s.i > release.i && s.i <= end.i + 3)).filter(s => s.pose.F).map(s => angleAt(s.pose.E, s.pose.W, s.pose.F));
+  const wrist = hand.length >= 4 ? Math.max(...hand) - Math.min(...hand) : null;
+  const rp = release.pose;
 
   lastThrowT = trigger;
   const result = {
@@ -429,7 +467,11 @@ function finishPending() {
     metrics: {
       elbow: drift(swing, 'E'), head: drift(whole, 'N'), shoulder: drift(whole, 'S'),
       follow: end.pose.angle, backAngle: back.pose.angle, releaseAngle: release.pose.angle,
-      tempo: Math.max(0, release.t - back.t), backTime: Math.max(0, back.t - begin.t)
+      tempo: Math.max(0, release.t - back.t), backTime: Math.max(0, back.t - begin.t),
+      elbowHeight: (back.pose.S.y - back.pose.E.y) / unit,
+      relX: (rp.W.x - rp.S.x) / unit, relY: (rp.W.y - rp.S.y) / unit,
+      speed: best / unit, hold: Math.max(0, holdEnd - end.t),
+      foreAngle: Math.abs(Math.atan2(rp.W.x - rp.E.x, rp.E.y - rp.W.y) * 180 / Math.PI), wrist
     }
   };
   throwsList.push(result);
@@ -440,19 +482,56 @@ function finishPending() {
 }
 
 const rate = (v, good, ok) => v <= good ? 'goed' : v <= ok ? 'let' : 'werk';
+const r0 = v => Math.round(v);
+// Per worp beoordeeld. tips: [goed, let op, verbeteren]; drill = oefening als het beter kan.
+const JUDGES = [
+  { id: 'elbow', name: 'Elleboog stil', lv: m => rate(m.elbow, 18, 32), val: m => r0(m.elbow) + '% verschuiving',
+    tips: ['Je elleboog blijft mooi op zijn plek.', 'Je elleboog beweegt iets mee. Laat alleen je onderarm scharnieren.', 'Je elleboog schuift duidelijk. Richt hem naar het bord en houd hem daar tot na het loslaten.'],
+    drill: 'Zet je elleboog tegen een muur of deurpost en gooi 10 pijlen met alleen je onderarm. Daarna zonder muur.' },
+  { id: 'elbowH', name: 'Elleboog hoogte', lv: m => (m.elbowHeight < -0.6 || m.elbowHeight > 0.7) ? 'werk' : (m.elbowHeight < -0.35 || m.elbowHeight > 0.5) ? 'let' : 'goed',
+    val: m => 'elleboog ' + (m.elbowHeight >= 0 ? 'boven' : 'onder') + ' schouder: ' + r0(Math.abs(m.elbowHeight) * 100) + '% van je bovenarm',
+    tips: ['Je elleboog staat op een handige hoogte.', 'Je elleboog staat op een opvallende hoogte. Kies een hoogte en houd die elke worp hetzelfde.', 'Je elleboog hangt erg laag of staat erg hoog. Zoek een stand waarin je onderarm rustig naar het bord kan zwaaien.'],
+    drill: 'Zet je elleboog ongeveer op ooghoogte van je pijl en gooi 10 pijlen met precies dezelfde houding.' },
+  { id: 'follow', name: 'Doorzwaai', lv: m => rate(180 - m.follow, 30, 50), val: m => r0(m.follow) + '° gestrekt',
+    tips: ['Je strekt je arm goed door.', 'Strek je arm nog iets verder richting je doel.', 'Je stopt je worp te vroeg. Wijs na het loslaten met je vingers naar het doel.'],
+    drill: 'Blijf na elke worp 2 seconden naar het bord wijzen, tot de pijl erin zit.' },
+  { id: 'hold', name: 'Nazwaai vasthouden', lv: m => m.hold >= 0.15 ? 'goed' : m.hold >= 0.07 ? 'let' : 'werk', val: m => r0(m.hold * 1000) + ' ms gestrekt',
+    tips: ['Je houdt je arm mooi vast na het loslaten.', 'Houd je arm iets langer gestrekt na het loslaten.', 'Je haalt je arm meteen terug. Blijf even staan met je hand naar het doel.'],
+    drill: 'Tel na elke worp rustig tot twee voordat je je arm laat zakken.' },
+  { id: 'wrist', name: 'Polsbeweging', lv: m => m.wrist == null ? null : m.wrist >= 25 ? 'goed' : m.wrist >= 12 ? 'let' : 'werk', val: m => r0(m.wrist) + '° polsbereik',
+    tips: ['Je pols doet goed mee bij het loslaten.', 'Je pols doet weinig mee. Laat je hand bij het loslaten licht naar voren klappen.', 'Je pols staat bijna stil. Een zachte polsbeweging geeft meer gevoel en controle.'],
+    drill: 'Gooi 10 pijlen met een losse pols en laat je vingers het laatste duwtje geven.' },
+  { id: 'head', name: 'Hoofd stil', lv: m => rate(m.head, 12, 25), val: m => r0(m.head) + '% beweging',
+    tips: ['Je hoofd blijft rustig.', 'Je hoofd beweegt een beetje mee.', 'Je hoofd beweegt veel. Zet meer gewicht vast op je voorste been.'],
+    drill: 'Kijk tijdens de hele worp naar één punt op het bord en blijf kijken tot de pijl er zit.' },
+  { id: 'shoulder', name: 'Schouder stil', lv: m => rate(m.shoulder, 12, 25), val: m => r0(m.shoulder) + '% beweging',
+    tips: ['Je werpt vanuit je onderarm.', 'Je schouder doet iets mee.', 'Je duwt vanuit je schouder of romp. Houd je bovenlijf stil.'],
+    drill: 'Zet je voorste voet stevig op de oche en gooi 10 pijlen zonder dat je schouder meebeweegt.' }
+];
+// Constantie over meerdere worpen: spreiding (sd). Lager is beter.
+const sdOf = (arr) => { const a = arr.reduce((x, y) => x + y, 0) / arr.length; return Math.sqrt(arr.reduce((x, y) => x + (y - a) ** 2, 0) / arr.length); };
+const CONS = [
+  { id: 'backAngle', name: 'Stand achterzwaai', g: 5, o: 10, u: '°', f: t => t.map(x => x.metrics.backAngle), tip: 'Trek je pijl elke keer even ver terug. Gebruik een vast punt, zoals je kin of wang.' },
+  { id: 'releaseAngle', name: 'Loslaathoek', g: 6, o: 12, u: '°', f: t => t.map(x => x.metrics.releaseAngle), tip: 'Laat los op hetzelfde moment van je beweging. Probeer elke worp op dezelfde plek in de zwaai te laten gaan.' },
+  { id: 'follow', name: 'Doorzwaai', g: 6, o: 12, u: '°', f: t => t.map(x => x.metrics.follow), tip: 'Strek elke worp even ver door, richting het doel.' },
+  { id: 'tempo', name: 'Tempo naar voren', g: 30, o: 60, u: ' ms', f: t => t.map(x => x.metrics.tempo * 1000), tip: 'Gooi in een vast ritme. Tel in je hoofd: terug, vooruit, door.' },
+  { id: 'elbowH', name: 'Elleboog hoogte', g: 8, o: 16, u: '%', f: t => t.map(x => x.metrics.elbowHeight * 100), tip: 'Zet je elleboog elke keer op dezelfde hoogte voordat je aanvangt.' },
+  { id: 'release', name: 'Loslaatpunt', g: 10, o: 20, u: '%', f: t => [sdOf(t.map(x => x.metrics.relX)), sdOf(t.map(x => x.metrics.relY))].map(v => v * 100).slice(0, 2), comb: true, tip: 'Laat de pijl telkens op dezelfde plek los, voor je lichaam op dezelfde afstand.' },
+  { id: 'speed', name: 'Kracht (handsnelheid)', g: 10, o: 20, u: '%', cv: true, f: t => t.map(x => x.metrics.speed), tip: 'Gooi met steeds dezelfde kracht. Te hard geeft vaak een hoge pijl, te zacht een lage.' },
+  { id: 'hold', name: 'Nazwaai', g: 50, o: 100, u: ' ms', f: t => t.map(x => x.metrics.hold * 1000), tip: 'Houd je hand na elke worp even lang naar het doel.' }
+];
+function consStats(list) {
+  if (list.length < 3) return [];
+  return CONS.map(c => {
+    const vals = c.f(list);
+    let v = c.comb ? Math.hypot(vals[0], vals[1]) : sdOf(vals);
+    if (c.cv) { const mean = vals.reduce((x, y) => x + y, 0) / vals.length; v = mean ? v / mean * 100 : 0; }
+    return { ...c, v, level: rate(v, c.g, c.o) };
+  });
+}
+const wordsLv = { goed: 'goed', let: 'let op', werk: 'verbeteren' }, idxLv = { goed: 0, let: 1, werk: 2 };
 function judge(m) {
-  const row = (name, value, level, tip) => ({ name, value, level, tip });
-  const r = v => Math.round(v);
-  return [
-    row('Elleboog stil', r(m.elbow) + '% verschuiving', rate(m.elbow, 18, 32),
-      ['Je elleboog blijft mooi op zijn plek.', 'Je elleboog beweegt iets mee. Laat alleen je onderarm scharnieren.', 'Je elleboog schuift duidelijk. Richt hem naar het bord en houd hem daar tot na het loslaten.']),
-    row('Doorzwaai', r(m.follow) + '° gestrekt', rate(180 - m.follow, 30, 50),
-      ['Je strekt je arm goed door.', 'Strek je arm nog iets verder richting je doel.', 'Je stopt je worp te vroeg. Wijs na het loslaten met je vingers naar het doel.']),
-    row('Hoofd stil', r(m.head) + '% beweging', rate(m.head, 12, 25),
-      ['Je hoofd blijft rustig.', 'Je hoofd beweegt een beetje mee.', 'Je hoofd beweegt veel. Zet meer gewicht vast op je voorste been.']),
-    row('Schouder stil', r(m.shoulder) + '% beweging', rate(m.shoulder, 12, 25),
-      ['Je werpt vanuit je onderarm.', 'Je schouder doet iets mee.', 'Je duwt vanuit je schouder of romp. Houd je bovenlijf stil.'])
-  ];
+  return JUDGES.map(j => ({ j, level: j.lv(m) })).filter(x => x.level);
 }
 
 function show(t) {
@@ -464,10 +543,11 @@ function show(t) {
     replay.width = t.frames[0].image.width; replay.height = t.frames[0].image.height;
     $('scrub').max = t.frames.length - 1;
   }
-  const m = t.metrics, words = { goed: 'goed', let: 'let op', werk: 'verbeteren' }, index = { goed: 0, let: 1, werk: 2 };
-  $('report').innerHTML = judge(m).map(x =>
-    `<li><b>${x.name}<span class="${x.level}">${words[x.level]}</span></b>${x.tip[index[x.level]]}<br><small>${x.value}</small></li>`).join('') +
-    `<li><small>Achterzwaai ${Math.round(m.backAngle)}° · loslaten ±${Math.round(m.releaseAngle)}° · achterzwaai ${m.backTime.toFixed(2)} s · naar voren ${m.tempo.toFixed(2)} s</small></li>`;
+  const m = t.metrics;
+  $('report').innerHTML = judge(m).map(({ j, level }) =>
+    `<li><b>${j.name}<span class="${level}">${wordsLv[level]}</span></b>${j.tips[idxLv[level]]}` +
+    (level !== 'goed' ? `<br><small class="drill">Oefening: ${j.drill}</small>` : '') + `<br><small>${j.val(m)}</small></li>`).join('') +
+    `<li><small>Achterzwaai ${r0(m.backAngle)}° · loslaten ±${r0(m.releaseAngle)}° · achterzwaai ${m.backTime.toFixed(2)} s · naar voren ${m.tempo.toFixed(2)} s · handsnelheid ${m.speed.toFixed(1)}× bovenarm/s</small></li>`;
   drawReplay();
 }
 
@@ -480,12 +560,33 @@ function history() {
     b.onclick = () => show(t); return b;
   }));
   markThrows(); $('throws').scrollLeft = 1e6;
-  if (throwsList.length < 3) { $('consistency').innerHTML = '<li>Na 3 worpen zie je hier hoe constant je gooit.</li>'; return; }
-  const sd = key => { const v = throwsList.map(t => t.metrics[key]), a = v.reduce((x, y) => x + y) / v.length;
-    return Math.sqrt(v.reduce((x, y) => x + (y - a) ** 2, 0) / v.length); };
-  $('consistency').innerHTML = [['Stand achterzwaai', sd('backAngle'), 5, 10, '°'], 
-    ['Doorzwaai', sd('follow'), 6, 12, '°'], ['Tempo naar voren', sd('tempo') * 1000, 30, 60, ' ms']]
-    .map(([n, v, g, o, u]) => { const l = rate(v, g, o); return `<li><b>${n}<span class="${l}">${{ goed: 'constant', let: 'wisselt iets', werk: 'wisselt veel' }[l]}</span></b><small>spreiding ±${Math.round(v)}${u}</small></li>`; }).join('');
+  const cs = consStats(throwsList);
+  if (!cs.length) $('consistency').innerHTML = '<li>Na 3 worpen zie je hier hoe constant je gooit.</li>';
+  else {
+    const score = Math.round(cs.reduce((a, c) => a + ({ goed: 100, let: 60, werk: 20 })[c.level], 0) / cs.length);
+    $('consistency').innerHTML = `<li><b>Constantiescore<span class="${score >= 80 ? 'goed' : score >= 55 ? 'let' : 'werk'}">${score}/100</span></b><small>Op basis van je laatste ${throwsList.length} worpen. Hoe constanter, hoe consequenter je pijlen landen.</small></li>` +
+      cs.map(c => `<li><b>${c.name}<span class="${c.level}">${{ goed: 'constant', let: 'wisselt iets', werk: 'wisselt veel' }[c.level]}</span></b>` +
+        (c.level !== 'goed' ? c.tip + '<br>' : '') + `<small>spreiding ±${r0(c.v)}${c.u}</small></li>`).join('');
+  }
+  focusTab();
+}
+// Ontwikkelpunten: wat gaat steeds minder goed, met een oefening erbij.
+function focusTab() {
+  const el = $('focus');
+  if (throwsList.length < 2) { el.innerHTML = '<li class="dim">Gooi minstens 2 pijlen, dan zie je hier waar je het meest kunt winnen.</li>'; return; }
+  const recent = throwsList.slice(-10), n = recent.length, items = [];
+  for (const j of JUDGES) {
+    const lv = recent.map(t => j.lv(t.metrics)).filter(Boolean);
+    if (lv.length < 2) continue;
+    const bad = lv.filter(x => x === 'werk').length, mid = lv.filter(x => x === 'let').length;
+    items.push({ name: j.name, score: 2 * bad + mid, why: bad ? bad + ' van ' + lv.length + ' worpen kan beter' : mid ? mid + ' van ' + lv.length + ' worpen let op' : '', tip: j.tips[bad >= mid ? 2 : 1], drill: j.drill, good: !bad && !mid });
+  }
+  for (const c of consStats(recent)) items.push({ name: c.name + ' (constantie)', score: c.level === 'werk' ? 2 * n * .6 : c.level === 'let' ? n * .5 : 0, why: c.level === 'goed' ? '' : 'spreiding ±' + r0(c.v) + c.u, tip: c.tip, drill: null, good: c.level === 'goed' });
+  const todo = items.filter(x => !x.good).sort((a, b) => b.score - a.score).slice(0, 3), ok = items.filter(x => x.good);
+  el.innerHTML = (todo.length ? '<li><b>Je belangrijkste ontwikkelpunten</b><small>Werk aan één punt tegelijk, begin bovenaan.</small></li>' +
+      todo.map((x, i) => `<li><b>${i + 1}. ${x.name}</b>${x.tip}<br><small>${x.why}</small>${x.drill ? `<br><small class="drill">Oefening: ${x.drill}</small>` : ''}</li>`).join('')
+    : '<li><b>Mooi gedaan<span class="goed">goed</span></b>Alle meetpunten zien er goed uit. Blijf dezelfde worp herhalen.</li>') +
+    (ok.length ? `<li><small>Gaat goed: ${ok.map(x => x.name.replace(' (constantie)', '')).join(', ')}.</small></li>` : '');
 }
 
 function drawPose(ctx, pose) {
@@ -641,6 +742,7 @@ const DARTS = [];
 for (let n = 1; n <= 20; n++) DARTS.push({ l: String(n), v: n, d: false }, { l: 'D' + n, v: 2 * n, d: true }, { l: 'T' + n, v: 3 * n, d: false });
 DARTS.push({ l: '25', v: 25, d: false }, { l: 'Bull', v: 50, d: true });
 const FINALS = DARTS.filter(d => d.d);
+const dl = d => /^\d+$/.test(d.l) && d.l !== '25' ? 'S' + d.l : d.l;
 const RANK = ['D20', 'D16', 'D8', 'D10', 'D18', 'D12', 'D4', 'D6', 'D14', 'D2', 'D1', 'D3', 'D5', 'D7', 'D9', 'D11', 'D13', 'D15', 'D17', 'D19', 'Bull'];
 const IMPOSSIBLE = new Set([163, 166, 169, 172, 173, 175, 176, 177, 178, 179]);
 const cache = new Map();
@@ -651,7 +753,8 @@ function best(rem, dbl) {
   const fin = dbl ? FINALS : DARTS;
   let res = null, resKey = null;
   const consider = path => {
-    const k = [path.length, dbl ? RANK.indexOf(path.at(-1).l) : 0, -path[0].v, -(path[1]?.v ?? 0)];
+    const diff = path.slice(0, -1).reduce((t, d) => t + (d.l === 'Bull' ? 3 : d.l[0] === 'T' ? 1 : d.l[0] === 'D' ? 2.5 : d.l === '25' ? 1 : 0), 0);
+    const k = [path.length, +(diff + (dbl ? RANK.indexOf(path.at(-1).l) * .2 : 0)).toFixed(2), -path[0].v, -(path[1]?.v ?? 0)];
     const i = resKey ? k.findIndex((x, j) => x !== resKey[j]) : 0;
     if (!resKey || (i >= 0 && k[i] < resKey[i])) { res = path; resKey = k; }
   };
@@ -667,7 +770,7 @@ function best(rem, dbl) {
 
 // ---------- staat ----------
 let roster = store.get('dc.roster', []);
-let setup = Object.assign({ start: 501, out: 'double', sets: 1, legs: 3, sel: [] }, store.get('dc.setup', {}));
+let setup = Object.assign({ start: 501, out: 'double', sets: 1, legs: 3, sel: [], bot: null }, store.get('dc.setup', {}));
 setup.legs = Math.min(15, Math.max(1, +setup.legs || 1)); setup.sets = Math.min(9, Math.max(1, +setup.sets || 1));
 let G = store.get('dc.game', null);
 if (G && G.v !== 2) G = null;
@@ -793,7 +896,7 @@ function renderSetup() {
       } }, '✕'));
   });
   const start = h('button', { class: 'primary go', type: 'button', disabled: setup.sel.length === 0, onclick: startGame },
-    setup.sel.length ? 'Start spel · ' + plural(setup.sel.length, 'speler', 'spelers') : 'Kies eerst een speler');
+    setup.sel.length ? 'Start spel · ' + plural(setup.sel.length + (setup.bot != null ? 1 : 0), 'speler', 'spelers') : 'Kies eerst een speler');
   const ranked = roster.filter(r => r.games > 0).sort((a, b) => b.wins - a.wins || (b.darts ? b.pts / b.darts : 0) - (a.darts ? a.pts / a.darts : 0));
   const hist = store.get('dc.history', []);
   root.replaceChildren(...[
@@ -804,6 +907,17 @@ function renderSetup() {
       roster.length
         ? h('div', { class: 'opt' }, h('label', {}, 'Bestaande darters (tik om te kiezen, de nummers geven de volgorde aan)'), h('div', { class: 'chips' }, chips))
         : h('p', { class: 'dim', style: 'margin:0' }, 'Voeg hierboven je eigen naam en die van je tegenstanders toe. Ze worden bewaard voor een volgende keer.')),
+    h('section', { class: 'box' },
+      h('h2', {}, '🤖 Tegen een bot?'),
+      h('div', { class: 'presets' }, BOTS.map((b, i) =>
+        h('button', { type: 'button', 'aria-pressed': String(setup.bot === i),
+          onclick: () => {
+            if (setup.bot === i) setup.bot = null;
+            else if (setup.bot == null && setup.sel.length >= 8) return toast('Maximaal 8 spelers per spel');
+            else setup.bot = i;
+            saveAll(); render();
+          } }, h('b', {}, b.n), h('small', {}, 'gem. ' + b.avg)))),
+      h('p', { class: 'dim', style: 'margin:0' }, setup.bot == null ? 'Tik op een niveau om de bot mee te laten doen. Tik nog een keer om hem weg te halen.' : 'Bot ' + BOTS[setup.bot].n + ' doet mee.' + (setup.sel.length ? '' : ' Kies hierboven minstens één speler.'))),
     h('section', { class: 'box' },
       h('h2', {}, 'Spelregels'),
       h('div', { class: 'opt' }, h('label', {}, 'Snel kiezen'), h('div', { class: 'presets' }, PRESETS.map(([t, sub, v]) =>
@@ -830,16 +944,66 @@ function renderSetup() {
 function startGame() {
   const ps = setup.sel.map(byId).filter(Boolean);
   if (!ps.length) return;
+  const bots = setup.bot != null ? [{ id: 'bot' + setup.bot, bt: setup.bot + 1, name: 'Bot ' + BOTS[setup.bot].n, c: 7 }] : [];
   G = { v: 2, start: setup.start, out: setup.out, setsToWin: setup.sets, legsToWin: setup.legs, set: 1, legInSet: 1, legId: 0, turn: 0,
     finished: false, winner: null, legDone: null, setDone: null, t0: Date.now(), t1: null, cur: [], log: [],
-    p: ps.map(r => ({ id: r.id, name: r.name, c: colorOf(r), rem: setup.start, legs: 0, sets: 0 })) };
+    p: ps.map(r => ({ id: r.id, name: r.name, c: colorOf(r), rem: setup.start, legs: 0, sets: 0 })).concat(bots.map(b => ({ id: b.id, bt: b.bt, name: b.name, c: b.c, rem: setup.start, legs: 0, sets: 0 }))) };
   undo = []; mult = 1; statsOpen = false; saveAll(); render();
+}
+
+
+// ---------- dartbot ----------
+const BOARD = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
+const BOTS = [
+  { n: 'Beginner', avg: '±25', t: .03, d: .06, b: .04 },
+  { n: 'Amateur', avg: '±40', t: .10, d: .13, b: .10 },
+  { n: 'Clubspeler', avg: '±55', t: .20, d: .22, b: .20 },
+  { n: 'Gevorderd', avg: '±70', t: .30, d: .32, b: .30 },
+  { n: 'Profspeler', avg: '±90', t: .44, d: .44, b: .40 },
+  { n: 'Wereldtop', avg: '±110', t: .58, d: .55, b: .50 }];
+let botT = null;
+function botAim(rem, D) {
+  if (rem === 50) return [25, 2];
+  if (D) {
+    if (rem <= 40) return rem % 2 === 0 ? [rem / 2, 2] : [1, 1];
+    if (rem <= 60) return [rem - 40, 1];
+    return rem === 61 ? [19, 3] : [20, 3];
+  }
+  if (rem <= 20) return [rem, 1];
+  if (rem <= 40 && rem % 2 === 0) return [rem / 2, 2];
+  if (rem <= 60 && rem % 3 === 0) return [rem / 3, 3];
+  if (rem <= 60) return [20, 1];
+  return [20, 3];
+}
+function botThrow(n, m, L) {
+  const r = Math.random();
+  const nb = () => BOARD[(BOARD.indexOf(n) + (Math.random() < .5 ? 1 : 19)) % 20];
+  const any = () => BOARD[Math.floor(Math.random() * 20)];
+  if (n === 25) return r < L.b ? [25, 2] : r < L.b + .3 ? [25, 1] : r < L.b + .5 ? [0, 1] : [any(), 1];
+  if (m === 3) return r < L.t ? [n, 3] : r < L.t + .45 ? [n, 1] : r < L.t + .8 ? [nb(), 1] : r < L.t + .9 ? [nb(), 3] : [0, 1];
+  if (m === 2) return r < L.d ? [n, 2] : r < L.d + .3 ? [n, 1] : r < L.d + .55 ? [nb(), 1] : [0, 1];
+  return r < Math.min(.95, .55 + L.t * .7) ? [n, 1] : [nb(), 1];
+}
+function maybeBot() {
+  clearTimeout(botT);
+  if (!G || G.finished || G.legDone != null || G.setDone != null || statsOpen) return;
+  const p = G.p[G.turn];
+  if (!p.bt) return;
+  const g = G;
+  botT = setTimeout(() => {
+    if (G !== g || g.finished || g.legDone != null || g.setDone != null || !g.p[g.turn].bt) return;
+    const q = g.p[g.turn], left = q.rem - curSum();
+    const [n, m] = botAim(left, dbl());
+    const [hn, hm] = botThrow(n, m, BOTS[q.bt - 1]);
+    throwDart(hn, hm, true);
+  }, G.cur.length ? 800 : 1200);
 }
 
 // ---------- spelen: per pijl ----------
 const curSum = () => G.cur.reduce((a, d) => a + d.n * d.m, 0);
-function throwDart(n, m) {
+function throwDart(n, m, fromBot) {
   if (!G || G.finished || G.legDone != null || G.setDone != null || G.cur.length >= 3) return;
+  if (G.p[G.turn].bt && !fromBot) return;
   snapshot();
   const p = G.p[G.turn];
   G.cur.push({ n, m });
@@ -880,11 +1044,14 @@ function confetti(n) {
 function snapshot() { undo.push(JSON.stringify(G)); if (undo.length > 60) undo.shift(); }
 function doUndo() {
   if (!undo.length) return;
-  G = JSON.parse(undo.pop()); mult = 1; statsOpen = false; saveAll(); render();
+  clearTimeout(botT);
+  G = JSON.parse(undo.pop());
+  while (undo.length && G.p[G.turn].bt && G.legDone == null && G.setDone == null) G = JSON.parse(undo.pop());
+  mult = 1; statsOpen = false; saveAll(); render();
 }
 function stopGame() {
   if (!confirm('Dit spel stoppen? De stand gaat verloren.')) return;
-  G = null; undo = []; mult = 1; statsOpen = false; saveAll(); render();
+  clearTimeout(botT); G = null; undo = []; mult = 1; statsOpen = false; saveAll(); render();
 }
 function nextLeg() {
   const newSet = G.setDone != null;
@@ -904,7 +1071,7 @@ function finishMatch(again) {
   const hist = store.get('dc.history', []);
   hist.unshift({ t: Date.now(), w: G.p[G.winner].name, fmt: G.start + ' · ' + formatText(G.setsToWin, G.legsToWin), players: G.p.map((p, i) => ({ n: p.name, avg: S[i].avg })) });
   store.set('dc.history', hist.slice(0, 15));
-  const ids = G.p.map(p => p.id);
+  const ids = G.p.filter(p => !p.bt).map(p => p.id);
   G = null; undo = []; mult = 1; statsOpen = false;
   if (again) { setup.sel = ids; saveAll(); startGame(); } else { saveAll(); render(); }
 }
@@ -927,8 +1094,9 @@ function renderPlay() {
   });
   const path = dbl() && left <= 170 ? best(left, true) : null;
   const hint = dbl()
-    ? (left <= 170 ? 'Over ' + left + ' · ' + (path && path.length <= 3 - thrown ? 'uitgooien: ' + path.map(d => d.l).join(' · ') : 'geen uitgooi met ' + plural(3 - thrown, 'pijl', 'pijlen')) : 'Over ' + left)
+    ? (left <= 170 ? 'Over ' + left + ' · ' + (path && path.length <= 3 - thrown ? 'uitgooien: ' + path.map(dl).join(' · ') : 'geen uitgooi met ' + plural(3 - thrown, 'pijl', 'pijlen')) : 'Over ' + left)
     : 'Over ' + left;
+  const hintTxt = cur.bt ? '🤖 ' + cur.name + ' gooit…' : hint;
   const slots = [0, 1, 2].map(i => {
     const d = G.cur[i];
     return h('div', { class: 'slot' + (d ? ' f' : '') }, d ? label(d.n, d.m) : '–');
@@ -947,11 +1115,13 @@ function renderPlay() {
       h('button', { type: 'button', onclick: doUndo, disabled: !undo.length }, '↶ Terug')),
     h('div', { class: 'g-cards' }, cards),
     h('div', { class: 'g-input' },
-      h('div', { class: 'g-hint' }, hint),
+      h('div', { class: 'g-hint' }, hintTxt),
       h('div', { class: 'turn' }, slots, h('div', { class: 'tot' }, h('span', {}, cur.name), h('b', {}, String(sum)))),
       h('div', { class: 'mult' }, [[1, 'Single'], [2, 'Double'], [3, 'Triple']].map(([m, t]) =>
         h('button', { type: 'button', 'aria-pressed': String(mult === m), onclick: () => { mult = m; render(); } }, t))),
       h('div', { class: 'pad m' + mult }, pad)));
+  root.classList.toggle('botturn', !!cur.bt);
+  maybeBot();
 }
 function syncModal() {
   if (!G) return;
@@ -1199,7 +1369,7 @@ function renderInfo() {
   } else {
     const idx = factIdx ?? (Math.floor(Date.now() / 86400000) % FACTS.length);
     const checkout = [];
-    for (let r = 170; r >= 2; r--) { const p = best(r, true); if (p) checkout.push(h('div', {}, h('b', {}, String(r)), h('span', {}, p.map(d => d.l).join(' · ')))); }
+    for (let r = 170; r >= 2; r--) { const p = best(r, true); if (p) checkout.push(h('div', {}, h('b', {}, String(r)), h('span', {}, p.map(dl).join(' · ')))); }
     parts.push(h('section', { class: 'fact' }, h('small', {}, factIdx == null ? 'Feitje van de dag' : 'Weetje'), h('p', {}, FACTS[idx]),
         h('button', { type: 'button', onclick: () => { factIdx = (idx + 1) % FACTS.length; renderInfo(); } }, 'Nog een weetje')),
       h('section', { class: 'box' }, h('h2', {}, 'Alle weetjes'), h('ul', { class: 'facts' }, FACTS.map(f => h('li', {}, f)))),
@@ -1224,8 +1394,7 @@ function showView(id) {
 }
 document.querySelectorAll('.nav button').forEach(b => b.onclick = () => showView(b.dataset.view));
 render();
-const last = store.get('dc.view', 'coachView');
-showView(VIEWS.includes(last) ? last : 'coachView');
+showView('gameView'); // de app opent altijd op de Spel-pagina
 loadSchema();
 </script>
 </body>
