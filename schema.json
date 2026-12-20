@@ -476,19 +476,105 @@
      "matches": [
       {
        "a": "Cor Dekker",
-       "b": "Ian White"
+       "b": "Ian White",
+       "s": "3-1",
+       "sets": [
+        "3-0",
+        "1-3",
+        "3-2",
+        "3-2"
+       ],
+       "st": [
+        [
+         "Gemiddelde",
+         "106,23",
+         "101,27"
+        ],
+        [
+         "Hoogste uitgooi",
+         "161",
+         "113"
+        ],
+        [
+         "Andere uitgooien",
+         "124",
+         "–"
+        ]
+       ]
       },
       {
        "a": "Andrew Gilding",
-       "b": "Haruki Muramatsu"
+       "b": "Haruki Muramatsu",
+       "s": "3-1",
+       "sets": [
+        "3-0",
+        "1-3",
+        "3-1",
+        "3-2"
+       ],
+       "st": [
+        [
+         "Gemiddelde",
+         "100+ (set 1)",
+         "102,72 (set 2)"
+        ],
+        [
+         "Genoemde uitgooien",
+         "82, 72",
+         "161, 76"
+        ]
+       ]
       },
       {
        "a": "Jack Drayton",
-       "b": "Jeffrey de Graaf"
+       "b": "Jeffrey de Graaf",
+       "s": "3-2",
+       "sets": [
+        "2-3",
+        "3-0",
+        "2-3",
+        "3-0",
+        "3-0"
+       ],
+       "st": [
+        [
+         "Gemiddelde",
+         "99,12",
+         "–"
+        ],
+        [
+         "Genoemde uitgooien",
+         "118, 100",
+         "–"
+        ]
+       ]
       },
       {
        "a": "(32) Joe Cullen",
-       "b": "Scott Williams"
+       "b": "Scott Williams",
+       "s": "0-3",
+       "sets": [
+        "1-3",
+        "1-3",
+        "2-3"
+       ],
+       "st": [
+        [
+         "180's",
+         "–",
+         "6"
+        ],
+        [
+         "Uitgooi %",
+         "–",
+         "60%"
+        ],
+        [
+         "Genoemde uitgooien",
+         "101",
+         "106, 98, 104"
+        ]
+       ]
       }
      ]
     },
@@ -676,5 +762,6 @@
  "calendarSource": "William Hill (PDC-kalender 2027)",
  "calendarUrl": "https://news.williamhill.com/darts/pdc-darts-calendar-2027/",
  "liveUrl2": "https://www.flashscore.nl/darts/",
- "note": "Uitslagen tot en met zaterdagavond 19 december. Sessies vanaf ronde 2 beginnen om 12:30 en 19:00 Britse tijd. Op 22 en 23 december volgt de rest van ronde 2."
+ "note": "Uitslagen en statistieken tot en met de middagsessie van zondag 20 december. De avondsessie volgt zodra de uitslagen binnen zijn. Sessies beginnen om 12:30 en 19:00 Britse tijd. Cijfers komen van verslagen en zijn niet altijd compleet; een streepje betekent onbekend.",
+ "statsNote": "Statistieken per wedstrijd: tik op \"Statistieken\"."
 }

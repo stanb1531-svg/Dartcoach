@@ -268,6 +268,10 @@ details.dayd>summary{display:flex;justify-content:space-between;align-items:cent
 .sechd{font-size:1.05rem;margin:6px 4px 0;color:#33406a}
 .plan>summary{display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;list-style:none}.plan>summary::-webkit-details-marker{display:none}.plan summary span:first-child{display:grid}.plan summary small{color:#5b6788;font-weight:500}
 .ptask{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;padding:6px 0;border-bottom:1px solid #eef1f8}.ptask .pt{display:flex;justify-content:space-between;gap:8px;grid-column:1/2}.ptask .bar{grid-column:1/2}.ptask button.mini{grid-row:1/3;grid-column:2;padding:6px 14px;min-height:0}
+.mst{margin-top:4px;border-top:1px solid #eef1f8;padding-top:4px}.mst summary{cursor:pointer;font-weight:700;color:#1b3a8a;font-size:.88rem;list-style:none}.mst summary::-webkit-details-marker{display:none}.mst table{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:4px}.mst th,.mst td{padding:3px 4px;text-align:right;border-bottom:1px solid #f0f2f8}.mst th:first-child,.mst td:first-child{text-align:left;color:#5b6788}.mst p{margin:4px 0;font-size:.82rem}
+#splash{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:linear-gradient(160deg,#13307a 0%,#1b1f4b 55%,#14192e 100%);color:#fff;text-align:center;transition:opacity .45s ease}#splash.out{opacity:0;pointer-events:none}.sp-in{display:grid;justify-items:center;gap:10px;padding:24px}.sp-in svg{animation:spPop .8s cubic-bezier(.2,1.4,.4,1) both;filter:drop-shadow(0 8px 24px rgba(0,0,0,.4))}.sp-in h1{margin:6px 0 0;font-size:2.2rem;letter-spacing:.5px}.sp-in p{margin:0;color:#c9d4f5;font-size:1rem}.sp-bar{width:180px;height:5px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden;margin-top:18px}.sp-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb703,#e63946);border-radius:99px;animation:spLoad 1.5s ease-out forwards}@keyframes spPop{from{transform:scale(.5) rotate(-25deg);opacity:0}to{transform:none;opacity:1}}@keyframes spLoad{to{width:100%}}@media (prefers-reduced-motion:reduce){.sp-in svg,.sp-bar i{animation:none}.sp-bar i{width:100%}}
+.linkbtn{background:none;border:0;color:#1b3a8a;text-decoration:underline;padding:6px 0;font:inherit;font-size:.88rem;cursor:pointer;justify-self:start}.linkbtn.danger{color:#b3261e}
+.techbox{display:grid;gap:8px;background:linear-gradient(135deg,#f4f7ff,#fff);border:1px solid #dbe4f7;border-radius:16px;padding:12px}.techhead{display:flex;justify-content:space-between;align-items:center;gap:8px}.techbig b{font-size:2.6rem;line-height:1;color:#13307a}.techbig span{color:#5b6788;margin-left:4px}.techrow{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:4px 0}.techrow .bar{grid-column:1/3}.pill.bad{background:#fde3e1;color:#b3261e}.pill.up{background:#dff5e6;color:#17803d}
 #friendsRoot .dim{line-height:1.35}
 .fb textarea{width:100%;min-height:90px;border-radius:14px;border:1px solid var(--line);padding:10px;font:inherit;background:#fff;color:var(--ink,#171a21)}
 .faces{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.faces button{font-size:1.6rem;padding:6px 0}.faces button[aria-pressed=true]{background:#fff3c4;border-color:#f2b705}
@@ -281,6 +285,8 @@ li.lb .rk{font-weight:800;color:var(--dim);text-align:center}li.lb .cn{display:g
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><div class="sp-in"><svg viewBox="0 0 100 100" width="132" height="132"><circle cx="50" cy="50" r="46" fill="#e63946"/><circle cx="50" cy="50" r="36" fill="#fff"/><circle cx="50" cy="50" r="26" fill="#e63946"/><circle cx="50" cy="50" r="16" fill="#1d4ed8"/><circle cx="50" cy="50" r="6" fill="#ffb703"/><path d="M50 50 L86 14" stroke="#ffb703" stroke-width="5" stroke-linecap="round"/><path d="M86 14 L74 16 M86 14 L84 26" stroke="#ffb703" stroke-width="5" stroke-linecap="round"/></svg><h1>Dartcoach</h1><p>Gooi beter. Speel vaker.</p><div class="sp-bar"><i></i></div></div></div>
+<script>(function(){var s=document.getElementById('splash');if(!s)return;if(navigator.webdriver){s.remove();return}var t0=Date.now(),done=false;function hide(){if(done)return;done=true;setTimeout(function(){s.classList.add('out');setTimeout(function(){s.remove()},450)},Math.max(0,1600-(Date.now()-t0)))}if(document.readyState==='complete')hide();else addEventListener('load',hide);setTimeout(hide,4500)})()</script>
 <div class="shell">
 <div class="views">
 <div class="app" id="coachView">
@@ -621,9 +627,22 @@ function markThrows() {
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const sessionId = Date.now();
+// Techniekscore: gemiddelde van vier onderdelen (elleboog, doorzwaai en pols, houding, constantie), elk 0 tot 100.
+const TECH_GROUPS = { e: ['elbow', 'elbowH'], d: ['follow', 'hold', 'wrist'], h: ['head', 'shoulder'] };
+function techScore(list, consScore) {
+  const pts = { goed: 100, let: 60, werk: 20 }, out = {};
+  for (const [k, ids] of Object.entries(TECH_GROUPS)) {
+    const v = list.flatMap(t => JUDGES.filter(j => ids.includes(j.id)).map(j => j.lv(t.metrics))).filter(Boolean).map(l => pts[l]);
+    out[k] = v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null;
+  }
+  out.c = consScore == null ? null : Math.round(consScore);
+  const all = Object.values(out).filter(x => x != null);
+  out.tot = all.length ? Math.round(all.reduce((a, b) => a + b, 0) / all.length) : null;
+  return out;
+}
 function saveCoachSession(list, score) {
   const avg = f => list.reduce((a, t) => a + f(t.metrics), 0) / list.length;
-  const row = { id: sessionId, d: new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' }), n: list.length, score,
+  const row = { id: sessionId, d: new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' }), n: list.length, score, t: techScore(list, score),
     m: { elbow: avg(m => m.elbow), shoulder: avg(m => m.shoulder), head: avg(m => m.head), follow: avg(m => m.follow), hold: avg(m => m.hold * 1000) } };
   const all = lsGet('dc.coach', []), i = all.findIndex(x => x.id === sessionId);
   if (i >= 0) all[i] = row; else all.push(row);
@@ -640,7 +659,8 @@ function history() {
   else {
     const score = Math.round(cs.reduce((a, c) => a + ({ goed: 100, let: 60, werk: 20 })[c.level], 0) / cs.length);
     saveCoachSession(throwsList, score);
-    $('consistency').innerHTML = `<li><b>Constantiescore<span class="${score >= 80 ? 'goed' : score >= 55 ? 'let' : 'werk'}">${score}/100</span></b><small>Op basis van je laatste ${throwsList.length} worpen. Hoe constanter, hoe consequenter je pijlen landen.</small></li>` +
+    const ts = techScore(throwsList, score);
+    $('consistency').innerHTML = `<li><b>Techniekscore<span class="${ts.tot >= 80 ? 'goed' : ts.tot >= 55 ? 'let' : 'werk'}">${ts.tot}/100</span></b><small>Elleboog ${ts.e ?? '–'} · Doorzwaai ${ts.d ?? '–'} · Houding ${ts.h ?? '–'} · Constantie ${ts.c ?? '–'}</small></li><li><b>Constantiescore<span class="${score >= 80 ? 'goed' : score >= 55 ? 'let' : 'werk'}">${score}/100</span></b><small>Op basis van je laatste ${throwsList.length} worpen. Hoe constanter, hoe consequenter je pijlen landen.</small></li>` +
       cs.map(c => `<li><b>${c.name}<span class="${c.level}">${{ goed: 'constant', let: 'wisselt iets', werk: 'wisselt veel' }[c.level]}</span></b>` +
         (c.level !== 'goed' ? c.tip + '<br>' : '') + `<small>spreiding ±${r0(c.v)}${c.u}</small></li>`).join('');
   }
@@ -849,13 +869,14 @@ function best(rem, dbl) {
 
 // ---------- staat ----------
 let roster = store.get('dc.roster', []);
-let setup = Object.assign({ start: 501, out: 'double', sets: 1, legs: 3, sel: [], bot: null, mode: 'match', voice: 'off', tourFmt: 'ko', tourShuffle: false }, store.get('dc.setup', {}));
+let setup = Object.assign({ start: 501, out: 'double', sets: 1, legs: 3, fmt: 'first', sel: [], bot: null, mode: 'match', voice: 'off', tourFmt: 'ko', tourShuffle: false }, store.get('dc.setup', {}));
 setup.legs = Math.min(15, Math.max(1, +setup.legs || 1)); setup.sets = Math.min(9, Math.max(1, +setup.sets || 1));
 let G = store.get('dc.game', null);
 if (G && G.v !== 2) G = null;
 let mult = 1, undo = [], focusName = false, statsOpen = false;
 let TR = store.get('dc.tr', null), TOUR = store.get('dc.tour', null), MG = store.get('dc.mg', null);
-const saveAll = () => { store.set('dc.roster', roster); store.set('dc.setup', setup); store.set('dc.game', G); store.set('dc.tr', TR); store.set('dc.tour', TOUR); store.set('dc.mg', MG); };
+var CL = { state: null, user: null };
+const saveAll = () => { queueSync(); store.set('dc.roster', roster); store.set('dc.setup', setup); store.set('dc.game', G); store.set('dc.tr', TR); store.set('dc.tour', TOUR); store.set('dc.mg', MG); };
 const byId = id => roster.find(r => r.id === id);
 setup.sel = setup.sel.filter(byId);
 const dbl = () => G.out === 'double';
@@ -930,7 +951,15 @@ function stepper(value, min, max, change) {
     h('b', {}, String(value)),
     h('button', { type: 'button', 'aria-label': 'Meer', disabled: value >= max, onclick: () => change(value + 1) }, '+'));
 }
-function formatText(sets, legs) {
+function fmtStepper(win, max) {
+  const best = setup.fmt === 'best', key = max === 9 ? 'sets' : 'legs';
+  const st = stepper(win, 1, max, v => { setup[key] = v; saveAll(); render(); });
+  if (best) st.querySelector('b').textContent = String(2 * win - 1);
+  return st;
+}
+const legDarts = i => G.log.reduce((n, t) => n + (t.pi === i && t.leg === G.legId ? t.d.length : 0), 0) + (G.turn === i && G.legDone == null ? G.cur.length : 0);
+function formatText(sets, legs, best) {
+  if (best) return sets === 1 ? 'Best of ' + plural(2 * legs - 1, 'leg', 'legs') : 'Best of ' + plural(2 * sets - 1, 'set', 'sets') + ', elke set best of ' + plural(2 * legs - 1, 'leg', 'legs');
   return sets === 1 ? 'Eerste tot ' + plural(legs, 'leg', 'legs')
     : 'Eerste tot ' + plural(sets, 'set', 'sets') + ', elke set eerste tot ' + plural(legs, 'leg', 'legs');
 }
@@ -945,7 +974,7 @@ function heroArt() {
     sv('path', { d: 'M92 14l16 6-6 16z', fill: '#ffb703' }));
   return svg;
 }
-const PRESETS = [['Snel potje', '301 · 1 leg', { start: 301, sets: 1, legs: 1 }], ['Gezellig', '501 · eerste tot 3 legs', { start: 501, sets: 1, legs: 3 }], ['Wedstrijd', '501 · 3 sets van 2 legs', { start: 501, sets: 3, legs: 2 }]];
+const PRESETS = [['Snel potje', '301 · 1 leg', { start: 301, sets: 1, legs: 1, fmt: 'first' }], ['Gezellig', '501 · eerste tot 3 legs', { start: 501, sets: 1, legs: 3, fmt: 'first' }], ['Wedstrijd', '501 · 3 sets van 2 legs', { start: 501, sets: 3, legs: 2, fmt: 'first' }]];
 function addPlayer(raw) {
   const name = raw.trim().replace(/\s+/g, ' ');
   if (!name) return;
@@ -1011,10 +1040,11 @@ function renderSetup() {
       h('div', { class: 'opt' }, h('label', {}, 'Startscore'), seg([[101, '101'], [301, '301'], [501, '501'], [701, '701'], [1001, '1001']], setup.start, v => { setup.start = v; saveAll(); render(); })),
       h('div', { class: 'opt' }, h('label', {}, 'Uitgooien'), seg([['double', 'Met een double'], ['straight', 'Gewoon']], setup.out, v => { setup.out = v; saveAll(); render(); })),
       h('div', { class: 'opt' }, h('label', {}, '🔊 Commentator (leest de score voor)'), seg([['off', 'Uit'], ['nl', 'Nederlands'], ['en', 'Engels']], setup.voice || 'off', v => { setup.voice = v; saveAll(); render(); if (v !== 'off') speak(v === 'nl' ? 'Honderdtachtig!' : 'One hundred and eighty!', v); })),
+      h('div', { class: 'opt' }, h('label', {}, 'Wanneer heb je gewonnen?'), seg([['first', 'Eerste tot'], ['best', 'Best of']], setup.fmt || 'first', v => { setup.fmt = v; saveAll(); render(); })),
       h('div', { class: 'two' },
-        h('div', { class: 'opt' }, h('label', {}, 'Sets (1 = geen sets)'), stepper(setup.sets, 1, 9, v => { setup.sets = v; saveAll(); render(); })),
-        h('div', { class: 'opt' }, h('label', {}, setup.sets > 1 ? 'Legs per set' : 'Legs'), stepper(setup.legs, 1, 15, v => { setup.legs = v; saveAll(); render(); }))),
-      h('p', { class: 'dim', style: 'margin:0' }, formatText(setup.sets, setup.legs))),
+        h('div', { class: 'opt' }, h('label', {}, 'Sets (1 = geen sets)'), fmtStepper(setup.sets, 9)),
+        h('div', { class: 'opt' }, h('label', {}, setup.sets > 1 ? 'Legs per set' : 'Legs'), fmtStepper(setup.legs, 15))),
+      h('p', { class: 'dim', style: 'margin:0' }, formatText(setup.sets, setup.legs, setup.fmt === 'best'))),
     start,
     ranked.length && h('section', { class: 'box' }, h('h2', {}, 'Ranglijst van jullie groep'),
       h('div', { class: 'scroll' }, h('table', { class: 'tbl rank' },
@@ -1029,7 +1059,7 @@ function renderSetup() {
   if (focusName) { focusName = false; input.focus(); }
 }
 function buildGame(cfg, plist) {
-  return { v: 2, start: cfg.start, out: cfg.out, setsToWin: cfg.sets, legsToWin: cfg.legs, set: 1, legInSet: 1, legId: 0, turn: 0,
+  return { v: 2, start: cfg.start, out: cfg.out, setsToWin: cfg.sets, legsToWin: cfg.legs, best: cfg.fmt === 'best', set: 1, legInSet: 1, legId: 0, turn: 0,
     finished: false, winner: null, legDone: null, setDone: null, t0: Date.now(), t1: null, cur: [], log: [], tech: [],
     p: plist.map(x => Object.assign({ id: x.id, name: x.name, c: x.c, rem: cfg.start, legs: 0, sets: 0 }, x.bt ? { bt: x.bt } : {})) };
 }
@@ -1084,7 +1114,8 @@ function maybeBot() {
     if (G !== g || g.finished || g.legDone != null || g.setDone != null || !g.p[g.turn].bt) return;
     const q = g.p[g.turn], left = q.rem - curSum();
     const [n, m] = botAim(left, dbl());
-    const [hn, hm] = botThrow(n, m, BOTS[q.bt - 1]);
+    let [hn, hm] = botThrow(n, m, BOTS[q.bt - 1]);
+    if (q.bt <= 4 && hn === 20 && hm === 3 && g.cur.length === 2 && g.cur.every(d => d.n === 20 && d.m === 3)) hm = 1;
     throwDart(hn, hm, true);
   }, G.cur.length ? 800 : 1200);
 }
@@ -1168,7 +1199,7 @@ function finishMatch(again) {
     r.c180 = (r.c180 || 0) + S[i].c[180]; r.hi = Math.max(r.hi || 0, S[i].hi); if (S[i].avg != null) r.bestAvg = Math.max(r.bestAvg || 0, S[i].avg);
   });
   const hist = store.get('dc.history', []);
-  hist.unshift({ t: Date.now(), w: G.p[G.winner].name, fmt: G.start + ' · ' + formatText(G.setsToWin, G.legsToWin), players: G.p.map((p, i) => ({ n: p.name, avg: S[i].avg })) });
+  hist.unshift({ t: Date.now(), w: G.p[G.winner].name, fmt: G.start + ' · ' + formatText(G.setsToWin, G.legsToWin, G.best), players: G.p.map((p, i) => ({ n: p.name, avg: S[i].avg })) });
   store.set('dc.history', hist.slice(0, 15));
   const prog = store.get('dc.prog', []);
   prog.push({ t: Date.now(), pl: G.p.filter(p => !p.bt).map(p => { const i = G.p.indexOf(p); return { n: p.name, avg: S[i].avg, f9: S[i].f9, dp: S[i].dpct, c180: S[i].c[180], w: i === G.winner ? 1 : 0 }; }) });
@@ -1197,7 +1228,7 @@ function renderPlay() {
       h('div', { class: 'st' }, 'Gem. ' + fmtAvg(s.avg) + ' · eerste 9: ' + fmtAvg(s.f9)),
       h('div', { class: 'st' }, 'Hoogst ' + (s.hi || '–') + ' · 100+: ' + s.c[100] + ' · 180: ' + s.c[180]),
       dbl() && h('div', { class: 'st' }, 'Dubbel ' + (s.dpct == null ? '–' : s.dpct + '% (' + s.hit + '/' + s.att + ')')),
-      h('div', { class: 'st' }, plural(s.darts, 'pijl', 'pijlen') + ' · ' + (many ? 'sets ' + p.sets + ' · ' : '') + 'legs ' + p.legs),
+      h('div', { class: 'st' }, plural(legDarts(i), 'pijl', 'pijlen') + ' deze leg · ' + (many ? 'sets ' + p.sets + ' · ' : '') + 'legs ' + p.legs),
       h('div', { class: 'ls' }, s.turnsList.slice(-3).map(t => h('span', { class: t.bust ? 'bust' : '' }, t.bust ? 'Bust' : String(t.s)))));
   });
   const path = dbl() && left <= 170 ? best(left, true) : null;
@@ -1334,7 +1365,7 @@ function duration(g) {
 }
 function shareText(g, S) {
   const w = g.winner != null ? g.p[g.winner].name : null;
-  return ['Dartcoach · ' + g.start + ' · ' + formatText(g.setsToWin, g.legsToWin) + (w ? ' · ' + w + ' wint' : ''),
+  return ['Dartcoach · ' + g.start + ' · ' + formatText(g.setsToWin, g.legsToWin, g.best) + (w ? ' · ' + w + ' wint' : ''),
     ...g.p.map((p, i) => p.name + ': gem. ' + fmtAvg(S[i].avg) + ', eerste 9: ' + fmtAvg(S[i].f9) + ', hoogst ' + S[i].hi + ', 180: ' + S[i].c[180] +
       (dbl() ? ', dubbel ' + (S[i].dpct == null ? '–' : S[i].dpct + '%') : '') + ', legs ' + S[i].legsWon)].join('\n');
 }
@@ -1351,7 +1382,7 @@ function renderResults(final) {
   const outs = G.p.map((p, i) => S[i].outs.length ? h('p', {}, h('b', { style: 'color:' + colr(i) }, p.name + ': '), S[i].outs.map(o => o.score + ' (' + o.darts + ' pijl' + (o.darts > 1 ? 'en' : '') + ', leg ' + o.leg + ')').join(' · ')) : null);
   const undoBtn = G.online ? null : h('button', { type: 'button', onclick: doUndo }, 'Laatste worp corrigeren');
   root.replaceChildren(...[
-    h('div', { class: 'banner' }, h('h1', {}, final ? w.name + ' wint!' : 'Tussenstand'), h('p', {}, score), h('p', { class: 'small' }, formatText(G.setsToWin, G.legsToWin) + ' · speelduur ' + duration(G))),
+    h('div', { class: 'banner' }, h('h1', {}, final ? w.name + ' wint!' : 'Tussenstand'), h('p', {}, score), h('p', { class: 'small' }, formatText(G.setsToWin, G.legsToWin, G.best) + ' · speelduur ' + duration(G))),
     !final && h('button', { type: 'button', class: 'primary go', onclick: () => { statsOpen = false; render(); } }, 'Verder spelen'),
     h('section', { class: 'box' }, h('h2', {}, 'Vergelijking'), h('div', { class: 'scroll' }, statTable(G, S))),
     h('section', { class: 'box' }, h('h2', {}, 'Score per beurt'), lineChart(S), legend(G.p), h('p', { class: 'dim', style: 'margin:0;font-size:.82rem' }, 'Open bolletjes zijn busts.')),
@@ -1385,7 +1416,7 @@ document.addEventListener('keydown', e => {
 });
 
 // ---------- info ----------
-const FALLBACK = {"updated": "2026-12-20", "source": "Sky Sports", "sourceUrl": "https://www.skysports.com/darts/news/13622245/world-darts-championship-2027-schedule-fixtures-results-and-order-of-play-from-alexandra-palace-as-luke-littler-defends-title", "liveUrl": "https://www.skysports.com/darts/schedule", "moreUrl": "https://www.live-darts.com/pdc-darts-news/pdc-world-championship/pdc-world-darts-championship-2026-27-schedule/", "days": [{"date": "2026-12-11", "title": "WK Darts, ronde 1", "sessions": [{"name": "Speeldag", "start": null, "matches": [{"a": "(32) Joe Cullen", "b": "Tommy Morris", "s": "3-1"}, {"a": "Max Hopp", "b": "Greg Ritchie", "s": "3-2"}, {"a": "(1) Luke Littler", "b": "Christian Kist", "s": "3-0"}, {"a": "Jeffrey de Graaf", "b": "David Fidler", "s": "3-0"}]}]}, {"date": "2026-12-12", "title": "WK Darts, ronde 1", "sessions": [{"name": "Middagsessie", "start": "2026-12-12T12:30:00Z", "matches": [{"a": "Scott Williams", "b": "Jeffrey de Zwaan", "s": "3-0"}, {"a": "Cameron Menzies", "b": "Jack Drayton", "s": "0-3"}, {"a": "Callan Rydz", "b": "Kaya Baysal", "s": "3-0"}, {"a": "(11) Wessel Nijman", "b": "Jamai van den Herik", "s": "3-2"}]}, {"name": "Avondsessie", "start": "2026-12-12T19:00:00Z", "matches": [{"a": "Maik Kuivenhoven", "b": "Adam Sevada", "s": "3-2"}, {"a": "(26) Niels Zonneveld", "b": "Gary Mawson", "s": "3-0"}, {"a": "(8) James Wade", "b": "Beau Greaves", "s": "0-3"}, {"a": "Gabriel Clemens", "b": "Mal Cuming", "s": "3-2"}]}]}, {"date": "2026-12-13", "title": "WK Darts, ronde 1", "sessions": [{"name": "Middagsessie", "start": "2026-12-13T12:30:00Z", "matches": [{"a": "Ian White", "b": "Kam Weng Cheng", "s": "3-0"}, {"a": "Connor Scutt", "b": "Carl Wilson", "s": "3-1"}, {"a": "(28) Andrew Gilding", "b": "Lok Yin Lee", "s": "3-1"}, {"a": "(16) Chris Dobey", "b": "Cor Dekker", "s": "2-3"}]}, {"name": "Avondsessie", "start": "2026-12-13T19:00:00Z", "matches": [{"a": "Madars Razma", "b": "Paolo Nebrida", "s": "1-3"}, {"a": "Lukas Wenig", "b": "Vicky Pruim", "s": "3-0"}, {"a": "(2) Gian van Veen", "b": "Fred Krueger", "s": "3-0"}, {"a": "(18) Gary Anderson", "b": "Jurjen van der Velde", "s": "3-0"}]}]}, {"date": "2026-12-14", "title": "WK Darts, ronde 1", "sessions": [{"name": "Speeldag", "start": null, "matches": [{"a": "Kim Huybrechts", "b": "Haruki Muramatsu", "s": "0-3"}, {"a": "(24) Rob Cross", "b": "Derek Coulson", "s": "3-0"}, {"a": "(7) Ross Smith", "b": "Rusty-Jake Rodriguez", "s": "3-1"}, {"a": "Michael Smith", "b": "Brody Klinge", "s": "3-0"}]}]}, {"date": "2026-12-15", "title": "WK Darts, ronde 1", "sessions": [{"name": "Speeldag", "start": null, "matches": [{"a": "Justin Hood", "b": "Daniel Larsson", "s": "3-1"}, {"a": "(31) Daryl Gurney", "b": "Andras Borbely", "s": "3-0"}, {"a": "Alan Soutar", "b": "Alexander Merkx", "s": "3-0"}, {"a": "(14) Ryan Searle", "b": "Tom Sykes", "s": "3-2"}, {"a": "Cristo Reyes", "b": "Archie Self", "s": "1-3"}, {"a": "James Hurrell", "b": "Charlie Manby", "s": "2-3"}, {"a": "(5) Jonny Clayton", "b": "Joe Hunt", "s": "2-3"}, {"a": "(22) Damon Heta", "b": "Anton Ostlund"}]}]}, {"date": "2026-12-16", "title": "WK Darts, ronde 1", "sessions": [{"name": "Middagsessie", "start": "2026-12-16T12:30:00Z", "matches": [{"a": "Sebastian Bialecki", "b": "Christian Perez", "s": "1-3"}, {"a": "Rob Owen", "b": "David Cameron", "s": "3-0"}, {"a": "(17) Kevin Doets", "b": "Dawid Herberg", "s": "3-0"}, {"a": "(13) Josh Rock", "b": "Adam Gawlas", "s": "1-3"}]}, {"name": "Avondsessie", "start": "2026-12-16T19:00:00Z", "matches": [{"a": "Karel Sedlacek", "b": "David Munyua", "s": "3-0"}, {"a": "Raymond van Barneveld", "b": "Gemma Hayter", "s": "3-1"}, {"a": "(4) Luke Humphries", "b": "Owen Bates", "s": "3-0"}, {"a": "(30) Niko Springer", "b": "Tom Bissell", "s": "3-2"}]}]}, {"date": "2026-12-17", "title": "WK Darts, ronde 1", "sessions": [{"name": "Middagsessie", "start": "2026-12-17T12:30:00Z", "matches": [{"a": "Mensur Suljovic", "b": "Stef Kosters", "s": "3-0"}, {"a": "Ritchie Edhouse", "b": "Darius Labanauskas", "s": "3-1"}, {"a": "(23) Dirk van Duijvenbode", "b": "Rudie van Staden", "s": "3-1"}, {"a": "(10) Stephen Bunting", "b": "Motomu Sakai", "s": "3-0"}]}, {"name": "Avondsessie", "start": "2026-12-17T19:00:00Z", "matches": [{"a": "Bradley Brooks", "b": "Paul Krohne", "s": "3-2"}, {"a": "(20) Jermaine Wattimena", "b": "Jesus Salate", "s": "3-0"}, {"a": "(3) Gerwyn Price", "b": "Raymond Smith", "s": "2-3"}, {"a": "Ricky Evans", "b": "Darryl Pilgrim", "s": "3-0"}]}]}, {"date": "2026-12-18", "title": "WK Darts, ronde 1", "sessions": [{"name": "Middagsessie", "start": "2026-12-18T12:30:00Z", "matches": [{"a": "Brendan Dolan", "b": "Ryuta Arihara", "s": "2-3"}, {"a": "(27) Ryan Joyce", "b": "Leon Weber", "s": "3-2"}, {"a": "Peter Wright", "b": "Henry Coates", "s": "1-3"}, {"a": "(12) Martin Schindler", "b": "Mario Vandenbogaerde", "s": "3-1"}]}, {"name": "Avondsessie", "start": "2026-12-18T19:00:00Z", "matches": [{"a": "Mickey Mansell", "b": "Cam Crabtree", "s": "0-3"}, {"a": "Keane Barry", "b": "Fallon Sherrock", "s": "3-1"}, {"a": "(6) Michael van Gerwen", "b": "Jose Marques", "s": "3-0"}, {"a": "(29) William O’Connor", "b": "Lihao Wen", "s": "3-0"}]}]}, {"date": "2026-12-19", "title": "WK Darts, ronde 1", "sessions": [{"name": "Middagsessie", "start": "2026-12-19T12:30:00Z", "matches": [{"a": "Richard Veenstra", "b": "Man Lok Leung", "s": "0-3"}, {"a": "David Chisnall", "b": "Lisa Ashton", "s": "3-0"}, {"a": "(21) Krzysztof Ratajski", "b": "Jim Long", "s": "3-0"}, {"a": "(15) Danny Noppert", "b": "Brayden Hall", "s": "3-2"}]}, {"name": "Avondsessie", "start": "2026-12-19T19:00:00Z", "matches": [{"a": "Mike De Decker", "b": "Nitin Kumar", "s": "2-3"}, {"a": "Ricardo Pietreczko", "b": "Daniel Klose", "s": "3-0"}, {"a": "(9) Nathan Aspinall", "b": "Jimmy van Schie"}, {"a": "(19) Luke Woodhouse", "b": "Ben Robb"}]}]}, {"date": "2026-12-20", "title": "WK Darts, ronde 2", "sessions": [{"name": "Middagsessie", "start": "2026-12-20T12:30:00Z", "matches": [{"a": "Cor Dekker", "b": "Ian White"}, {"a": "Andrew Gilding", "b": "Haruki Muramatsu"}, {"a": "Jack Drayton", "b": "Jeffrey de Graaf"}, {"a": "(32) Joe Cullen", "b": "Scott Williams"}]}, {"name": "Avondsessie", "start": "2026-12-20T19:00:00Z", "matches": [{"a": "(17) Kevin Doets", "b": "Connor Scutt"}, {"a": "Beau Greaves", "b": "Gabriel Clemens"}, {"a": "(1) Luke Littler", "b": "Maik Kuivenhoven"}, {"a": "Jermaine Wattimena", "b": "Ricky Evans"}]}]}, {"date": "2026-12-21", "title": "WK Darts, ronde 2", "sessions": [{"name": "Middagsessie", "start": "2026-12-21T12:30:00Z", "matches": [{"a": "William O’Connor", "b": "Ritchie Edhouse"}, {"a": "Krzysztof Ratajski", "b": "Christian Perez"}, {"a": "Adam Gawlas", "b": "Charlie Manby"}, {"a": "Rob Cross", "b": "Ricardo Pietreczko"}]}, {"name": "Avondsessie", "start": "2026-12-21T19:00:00Z", "matches": [{"a": "Martin Schindler", "b": "Karel Sedlacek"}, {"a": "Joe Hunt", "b": "Archie Self"}, {"a": "Luke Humphries", "b": "Bradley Brooks"}, {"a": "Nathan Aspinall / Jimmy van Schie", "b": "Callan Rydz"}]}]}], "ranges": [{"from": "2026-12-20", "to": "2026-12-23", "name": "WK Darts, ronde 2", "note": "Best of 5 sets. Onder meer Luke Littler – Maik Kuivenhoven, Joe Cullen – Scott Williams en Cor Dekker – Ian White staan in de loting. Op welke dag en tijd precies, wordt pas kort van tevoren bekend."}, {"from": "2026-12-27", "to": "2026-12-29", "name": "WK Darts, ronde 3", "note": "Best of 7 sets. De wedstrijden volgen na ronde 2."}, {"from": "2026-12-29", "to": "2026-12-30", "name": "WK Darts, ronde 4", "note": "Best of 7 sets (laatste 16). De wedstrijden volgen na ronde 3."}, {"from": "2027-01-01", "to": "2027-01-01", "name": "WK Darts, kwartfinales", "note": "Best of 9 sets."}, {"from": "2027-01-02", "to": "2027-01-02", "name": "WK Darts, halve finales", "note": "Best of 11 sets."}, {"from": "2027-01-03", "to": "2027-01-03", "name": "WK Darts, finale", "note": "Best of 13 sets."}], "calendar": [{"name": "WK Darts 2026/27", "from": "2026-12-11", "to": "2027-01-03", "place": "Alexandra Palace, Londen"}, {"name": "Winmau World Masters", "from": "2027-01-27", "to": "2027-01-31", "place": "Milton Keynes"}, {"name": "Premier League Darts, start", "from": "2027-02-04", "to": "2027-02-04", "place": "Glasgow"}, {"name": "Premier League Darts, finale", "from": "2027-05-27", "to": "2027-05-27", "place": "The O2, Londen"}, {"name": "World Cup of Darts", "from": "2027-06-10", "to": "2027-06-13", "place": "Frankfurt"}, {"name": "European Open", "from": "2027-06-18", "to": "2027-06-20", "place": "Salzburg"}, {"name": "World Matchplay", "from": "2027-07-17", "to": "2027-07-25", "place": "Blackpool"}, {"name": "World Grand Prix", "from": "2027-09-27", "to": "2027-10-03", "place": "Leicester"}, {"name": "European Championship", "from": "2027-10-26", "to": "2027-10-31", "place": "Dortmund"}, {"name": "Grand Slam of Darts", "from": "2027-11-06", "to": "2027-11-14", "place": "Wolverhampton"}, {"name": "Players Championship Finals", "from": "2027-11-26", "to": "2027-11-28", "place": "Minehead"}], "calendarSource": "William Hill (PDC-kalender 2027)", "calendarUrl": "https://news.williamhill.com/darts/pdc-darts-calendar-2027/", "liveUrl2": "https://www.flashscore.nl/darts/", "note": "Uitslagen tot en met zaterdagavond 19 december. Sessies vanaf ronde 2 beginnen om 12:30 en 19:00 Britse tijd. Op 22 en 23 december volgt de rest van ronde 2."};
+const FALLBACK = {"updated": "2026-12-20", "source": "Sky Sports", "sourceUrl": "https://www.skysports.com/darts/news/13622245/world-darts-championship-2027-schedule-fixtures-results-and-order-of-play-from-alexandra-palace-as-luke-littler-defends-title", "liveUrl": "https://www.skysports.com/darts/schedule", "moreUrl": "https://www.live-darts.com/pdc-darts-news/pdc-world-championship/pdc-world-darts-championship-2026-27-schedule/", "days": [{"date": "2026-12-11", "title": "WK Darts, ronde 1", "sessions": [{"name": "Speeldag", "start": null, "matches": [{"a": "(32) Joe Cullen", "b": "Tommy Morris", "s": "3-1"}, {"a": "Max Hopp", "b": "Greg Ritchie", "s": "3-2"}, {"a": "(1) Luke Littler", "b": "Christian Kist", "s": "3-0"}, {"a": "Jeffrey de Graaf", "b": "David Fidler", "s": "3-0"}]}]}, {"date": "2026-12-12", "title": "WK Darts, ronde 1", "sessions": [{"name": "Middagsessie", "start": "2026-12-12T12:30:00Z", "matches": [{"a": "Scott Williams", "b": "Jeffrey de Zwaan", "s": "3-0"}, {"a": "Cameron Menzies", "b": "Jack Drayton", "s": "0-3"}, {"a": "Callan Rydz", "b": "Kaya Baysal", "s": "3-0"}, {"a": "(11) Wessel Nijman", "b": "Jamai van den Herik", "s": "3-2"}]}, {"name": "Avondsessie", "start": "2026-12-12T19:00:00Z", "matches": [{"a": "Maik Kuivenhoven", "b": "Adam Sevada", "s": "3-2"}, {"a": "(26) Niels Zonneveld", "b": "Gary Mawson", "s": "3-0"}, {"a": "(8) James Wade", "b": "Beau Greaves", "s": "0-3"}, {"a": "Gabriel Clemens", "b": "Mal Cuming", "s": "3-2"}]}]}, {"date": "2026-12-13", "title": "WK Darts, ronde 1", "sessions": [{"name": "Middagsessie", "start": "2026-12-13T12:30:00Z", "matches": [{"a": "Ian White", "b": "Kam Weng Cheng", "s": "3-0"}, {"a": "Connor Scutt", "b": "Carl Wilson", "s": "3-1"}, {"a": "(28) Andrew Gilding", "b": "Lok Yin Lee", "s": "3-1"}, {"a": "(16) Chris Dobey", "b": "Cor Dekker", "s": "2-3"}]}, {"name": "Avondsessie", "start": "2026-12-13T19:00:00Z", "matches": [{"a": "Madars Razma", "b": "Paolo Nebrida", "s": "1-3"}, {"a": "Lukas Wenig", "b": "Vicky Pruim", "s": "3-0"}, {"a": "(2) Gian van Veen", "b": "Fred Krueger", "s": "3-0"}, {"a": "(18) Gary Anderson", "b": "Jurjen van der Velde", "s": "3-0"}]}]}, {"date": "2026-12-14", "title": "WK Darts, ronde 1", "sessions": [{"name": "Speeldag", "start": null, "matches": [{"a": "Kim Huybrechts", "b": "Haruki Muramatsu", "s": "0-3"}, {"a": "(24) Rob Cross", "b": "Derek Coulson", "s": "3-0"}, {"a": "(7) Ross Smith", "b": "Rusty-Jake Rodriguez", "s": "3-1"}, {"a": "Michael Smith", "b": "Brody Klinge", "s": "3-0"}]}]}, {"date": "2026-12-15", "title": "WK Darts, ronde 1", "sessions": [{"name": "Speeldag", "start": null, "matches": [{"a": "Justin Hood", "b": "Daniel Larsson", "s": "3-1"}, {"a": "(31) Daryl Gurney", "b": "Andras Borbely", "s": "3-0"}, {"a": "Alan Soutar", "b": "Alexander Merkx", "s": "3-0"}, {"a": "(14) Ryan Searle", "b": "Tom Sykes", "s": "3-2"}, {"a": "Cristo Reyes", "b": "Archie Self", "s": "1-3"}, {"a": "James Hurrell", "b": "Charlie Manby", "s": "2-3"}, {"a": "(5) Jonny Clayton", "b": "Joe Hunt", "s": "2-3"}, {"a": "(22) Damon Heta", "b": "Anton Ostlund"}]}]}, {"date": "2026-12-16", "title": "WK Darts, ronde 1", "sessions": [{"name": "Middagsessie", "start": "2026-12-16T12:30:00Z", "matches": [{"a": "Sebastian Bialecki", "b": "Christian Perez", "s": "1-3"}, {"a": "Rob Owen", "b": "David Cameron", "s": "3-0"}, {"a": "(17) Kevin Doets", "b": "Dawid Herberg", "s": "3-0"}, {"a": "(13) Josh Rock", "b": "Adam Gawlas", "s": "1-3"}]}, {"name": "Avondsessie", "start": "2026-12-16T19:00:00Z", "matches": [{"a": "Karel Sedlacek", "b": "David Munyua", "s": "3-0"}, {"a": "Raymond van Barneveld", "b": "Gemma Hayter", "s": "3-1"}, {"a": "(4) Luke Humphries", "b": "Owen Bates", "s": "3-0"}, {"a": "(30) Niko Springer", "b": "Tom Bissell", "s": "3-2"}]}]}, {"date": "2026-12-17", "title": "WK Darts, ronde 1", "sessions": [{"name": "Middagsessie", "start": "2026-12-17T12:30:00Z", "matches": [{"a": "Mensur Suljovic", "b": "Stef Kosters", "s": "3-0"}, {"a": "Ritchie Edhouse", "b": "Darius Labanauskas", "s": "3-1"}, {"a": "(23) Dirk van Duijvenbode", "b": "Rudie van Staden", "s": "3-1"}, {"a": "(10) Stephen Bunting", "b": "Motomu Sakai", "s": "3-0"}]}, {"name": "Avondsessie", "start": "2026-12-17T19:00:00Z", "matches": [{"a": "Bradley Brooks", "b": "Paul Krohne", "s": "3-2"}, {"a": "(20) Jermaine Wattimena", "b": "Jesus Salate", "s": "3-0"}, {"a": "(3) Gerwyn Price", "b": "Raymond Smith", "s": "2-3"}, {"a": "Ricky Evans", "b": "Darryl Pilgrim", "s": "3-0"}]}]}, {"date": "2026-12-18", "title": "WK Darts, ronde 1", "sessions": [{"name": "Middagsessie", "start": "2026-12-18T12:30:00Z", "matches": [{"a": "Brendan Dolan", "b": "Ryuta Arihara", "s": "2-3"}, {"a": "(27) Ryan Joyce", "b": "Leon Weber", "s": "3-2"}, {"a": "Peter Wright", "b": "Henry Coates", "s": "1-3"}, {"a": "(12) Martin Schindler", "b": "Mario Vandenbogaerde", "s": "3-1"}]}, {"name": "Avondsessie", "start": "2026-12-18T19:00:00Z", "matches": [{"a": "Mickey Mansell", "b": "Cam Crabtree", "s": "0-3"}, {"a": "Keane Barry", "b": "Fallon Sherrock", "s": "3-1"}, {"a": "(6) Michael van Gerwen", "b": "Jose Marques", "s": "3-0"}, {"a": "(29) William O’Connor", "b": "Lihao Wen", "s": "3-0"}]}]}, {"date": "2026-12-19", "title": "WK Darts, ronde 1", "sessions": [{"name": "Middagsessie", "start": "2026-12-19T12:30:00Z", "matches": [{"a": "Richard Veenstra", "b": "Man Lok Leung", "s": "0-3"}, {"a": "David Chisnall", "b": "Lisa Ashton", "s": "3-0"}, {"a": "(21) Krzysztof Ratajski", "b": "Jim Long", "s": "3-0"}, {"a": "(15) Danny Noppert", "b": "Brayden Hall", "s": "3-2"}]}, {"name": "Avondsessie", "start": "2026-12-19T19:00:00Z", "matches": [{"a": "Mike De Decker", "b": "Nitin Kumar", "s": "2-3"}, {"a": "Ricardo Pietreczko", "b": "Daniel Klose", "s": "3-0"}, {"a": "(9) Nathan Aspinall", "b": "Jimmy van Schie"}, {"a": "(19) Luke Woodhouse", "b": "Ben Robb"}]}]}, {"date": "2026-12-20", "title": "WK Darts, ronde 2", "sessions": [{"name": "Middagsessie", "start": "2026-12-20T12:30:00Z", "matches": [{"a": "Cor Dekker", "b": "Ian White", "s": "3-1", "sets": ["3-0", "1-3", "3-2", "3-2"], "st": [["Gemiddelde", "106,23", "101,27"], ["Hoogste uitgooi", "161", "113"], ["Andere uitgooien", "124", "–"]]}, {"a": "Andrew Gilding", "b": "Haruki Muramatsu", "s": "3-1", "sets": ["3-0", "1-3", "3-1", "3-2"], "st": [["Gemiddelde", "100+ (set 1)", "102,72 (set 2)"], ["Genoemde uitgooien", "82, 72", "161, 76"]]}, {"a": "Jack Drayton", "b": "Jeffrey de Graaf", "s": "3-2", "sets": ["2-3", "3-0", "2-3", "3-0", "3-0"], "st": [["Gemiddelde", "99,12", "–"], ["Genoemde uitgooien", "118, 100", "–"]]}, {"a": "(32) Joe Cullen", "b": "Scott Williams", "s": "0-3", "sets": ["1-3", "1-3", "2-3"], "st": [["180's", "–", "6"], ["Uitgooi %", "–", "60%"], ["Genoemde uitgooien", "101", "106, 98, 104"]]}]}, {"name": "Avondsessie", "start": "2026-12-20T19:00:00Z", "matches": [{"a": "(17) Kevin Doets", "b": "Connor Scutt"}, {"a": "Beau Greaves", "b": "Gabriel Clemens"}, {"a": "(1) Luke Littler", "b": "Maik Kuivenhoven"}, {"a": "Jermaine Wattimena", "b": "Ricky Evans"}]}]}, {"date": "2026-12-21", "title": "WK Darts, ronde 2", "sessions": [{"name": "Middagsessie", "start": "2026-12-21T12:30:00Z", "matches": [{"a": "William O’Connor", "b": "Ritchie Edhouse"}, {"a": "Krzysztof Ratajski", "b": "Christian Perez"}, {"a": "Adam Gawlas", "b": "Charlie Manby"}, {"a": "Rob Cross", "b": "Ricardo Pietreczko"}]}, {"name": "Avondsessie", "start": "2026-12-21T19:00:00Z", "matches": [{"a": "Martin Schindler", "b": "Karel Sedlacek"}, {"a": "Joe Hunt", "b": "Archie Self"}, {"a": "Luke Humphries", "b": "Bradley Brooks"}, {"a": "Nathan Aspinall / Jimmy van Schie", "b": "Callan Rydz"}]}]}], "ranges": [{"from": "2026-12-20", "to": "2026-12-23", "name": "WK Darts, ronde 2", "note": "Best of 5 sets. Onder meer Luke Littler – Maik Kuivenhoven, Joe Cullen – Scott Williams en Cor Dekker – Ian White staan in de loting. Op welke dag en tijd precies, wordt pas kort van tevoren bekend."}, {"from": "2026-12-27", "to": "2026-12-29", "name": "WK Darts, ronde 3", "note": "Best of 7 sets. De wedstrijden volgen na ronde 2."}, {"from": "2026-12-29", "to": "2026-12-30", "name": "WK Darts, ronde 4", "note": "Best of 7 sets (laatste 16). De wedstrijden volgen na ronde 3."}, {"from": "2027-01-01", "to": "2027-01-01", "name": "WK Darts, kwartfinales", "note": "Best of 9 sets."}, {"from": "2027-01-02", "to": "2027-01-02", "name": "WK Darts, halve finales", "note": "Best of 11 sets."}, {"from": "2027-01-03", "to": "2027-01-03", "name": "WK Darts, finale", "note": "Best of 13 sets."}], "calendar": [{"name": "WK Darts 2026/27", "from": "2026-12-11", "to": "2027-01-03", "place": "Alexandra Palace, Londen"}, {"name": "Winmau World Masters", "from": "2027-01-27", "to": "2027-01-31", "place": "Milton Keynes"}, {"name": "Premier League Darts, start", "from": "2027-02-04", "to": "2027-02-04", "place": "Glasgow"}, {"name": "Premier League Darts, finale", "from": "2027-05-27", "to": "2027-05-27", "place": "The O2, Londen"}, {"name": "World Cup of Darts", "from": "2027-06-10", "to": "2027-06-13", "place": "Frankfurt"}, {"name": "European Open", "from": "2027-06-18", "to": "2027-06-20", "place": "Salzburg"}, {"name": "World Matchplay", "from": "2027-07-17", "to": "2027-07-25", "place": "Blackpool"}, {"name": "World Grand Prix", "from": "2027-09-27", "to": "2027-10-03", "place": "Leicester"}, {"name": "European Championship", "from": "2027-10-26", "to": "2027-10-31", "place": "Dortmund"}, {"name": "Grand Slam of Darts", "from": "2027-11-06", "to": "2027-11-14", "place": "Wolverhampton"}, {"name": "Players Championship Finals", "from": "2027-11-26", "to": "2027-11-28", "place": "Minehead"}], "calendarSource": "William Hill (PDC-kalender 2027)", "calendarUrl": "https://news.williamhill.com/darts/pdc-darts-calendar-2027/", "liveUrl2": "https://www.flashscore.nl/darts/", "note": "Uitslagen en statistieken tot en met de middagsessie van zondag 20 december. De avondsessie volgt zodra de uitslagen binnen zijn. Sessies beginnen om 12:30 en 19:00 Britse tijd. Cijfers komen van verslagen en zijn niet altijd compleet; een streepje betekent onbekend.", "statsNote": "Statistieken per wedstrijd: tik op \"Statistieken\"."};
 let SCHEMA = FALLBACK, infoTab = store.get('dc.infoTab', 'today'), darterFilter = 'all', factIdx = null;
 async function loadSchema() {
   try {
@@ -1442,7 +1473,11 @@ function matchRow(m) {
   const o = typeof m === 'string' ? { a: m.split(' – ')[0], b: m.split(' – ')[1] || '' } : m;
   const sc = o.s ? o.s.split('-').map(Number) : null, w = sc ? (sc[0] > sc[1] ? 0 : 1) : -1;
   const row = (nm, k) => h('div', { class: 'pl' + (w === k ? ' win' : w >= 0 ? ' lose' : '') }, h('span', {}, nm), sc && h('b', {}, String(sc[k])));
-  return h('div', { class: 'mrow' }, row(o.a, 0), row(o.b, 1));
+  const stats = (o.sets || o.st) && h('details', { class: 'mst' }, h('summary', {}, '📊 Statistieken'),
+    o.sets && h('p', { class: 'dim' }, 'Legs per set: ' + o.sets.join(' · ')),
+    o.st && h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, ''), h('th', {}, o.a.replace(/^\(\d+\) /, '')), h('th', {}, o.b.replace(/^\(\d+\) /, '')))),
+      h('tbody', {}, o.st.map(r => h('tr', {}, h('td', {}, r[0]), h('td', {}, r[1]), h('td', {}, r[2]))))));
+  return h('div', { class: 'mrow' }, row(o.a, 0), row(o.b, 1), stats);
 }
 function sessionsView(day, live) {
   const now = Date.now();
@@ -1475,12 +1510,9 @@ function renderInfo() {
         : [h('p', { style: 'margin:0' }, 'Vandaag staat er geen groot PDC-toernooi op de kalender.'), nextEvent && h('p', { class: 'dim', style: 'margin:0' }, 'Eerstvolgende: ' + nextEvent.name + ' (' + drange(nextEvent.from, nextEvent.to) + ', ' + nextEvent.place + ').')],
       !day && range && h('p', { class: 'dim', style: 'margin:0' }, range.note),
       SCHEMA.note && h('p', { class: 'dim', style: 'margin:0;font-size:.85rem' }, SCHEMA.note),
-      h('div', { class: 'actions row2' },
-        h('a', { class: 'btn primary', href: SCHEMA.liveUrl2 || SCHEMA.liveUrl, target: '_blank', rel: 'noopener' }, '● Live score en statistieken'),
-        h('a', { class: 'btn', href: SCHEMA.liveUrl, target: '_blank', rel: 'noopener' }, 'Actueel programma')),
-      h('p', { class: 'dim', style: 'margin:0;font-size:.82rem' }, 'Uitslagen en schema komen van ', h('a', { href: SCHEMA.sourceUrl, target: '_blank', rel: 'noopener' }, SCHEMA.source), ' en worden bijgewerkt op ' + longDay(SCHEMA.updated) + '. Live scores en statistieken van lopende wedstrijden zie je via de knop hierboven.')));
+      h('p', { class: 'dim', style: 'margin:0;font-size:.82rem' }, 'Uitslagen en schema komen van ', h('a', { href: SCHEMA.sourceUrl, target: '_blank', rel: 'noopener' }, SCHEMA.source), ' en zijn bijgewerkt op ' + longDay(SCHEMA.updated) + '.')));
     upcomingDays.forEach((d, i) => parts.push(dayBox(d, today, d.date === today || (!day && i === 0))));
-    if (pastDays.length) parts.push(h('h2', { class: 'sechd' }, 'Eerdere speeldagen'), ...pastDays.map(d => dayBox(d, today, false)));
+    if (pastDays.length) parts.push(h('h2', { class: 'sechd' }, 'Laatste speeldagen'), ...pastDays.slice(0, 3).map(d => dayBox(d, today, false)));
     parts.push(h('section', { class: 'box' }, h('h2', {}, 'Komende toernooien'),
       h('ul', { class: 'cal' }, upcoming.slice(0, 7).map(c => {
         const on = c.from <= today, d = dnum(c.from) - dnum(today);
@@ -1812,7 +1844,7 @@ function joinRoom(code) {
   pub({ k: 'join', cid: lobby.cid, name: lobby.name }); startPoll(); render();
 }
 function hostStart() {
-  const cfg = lobby.mini ? { mini: lobby.mini } : { start: setup.start, out: setup.out, sets: setup.sets, legs: setup.legs };
+  const cfg = lobby.mini ? { mini: lobby.mini } : { start: setup.start, out: setup.out, sets: setup.sets, legs: setup.legs, fmt: setup.fmt };
   pub({ k: 'start', cid: lobby.cid, cfg, players: lobby.players });
   startOnline(cfg, lobby.players, 0, lobby.code, lobby.cid, lobby.last);
 }
@@ -1838,8 +1870,9 @@ function onlineParts() {
     h('section', { class: 'box' }, h('h2', {}, 'Nieuwe kamer maken'),
       h('div', { class: 'opt' }, h('label', {}, 'Startscore'), seg([[301, '301'], [501, '501'], [701, '701']], setup.start, v => { setup.start = v; saveAll(); render(); })),
       h('div', { class: 'opt' }, h('label', {}, 'Uitgooien'), seg([['double', 'Met een double'], ['straight', 'Gewoon']], setup.out, v => { setup.out = v; saveAll(); render(); })),
-      h('div', { class: 'two' }, h('div', { class: 'opt' }, h('label', {}, 'Sets'), stepper(setup.sets, 1, 9, v => { setup.sets = v; saveAll(); render(); })),
-        h('div', { class: 'opt' }, h('label', {}, 'Legs'), stepper(setup.legs, 1, 15, v => { setup.legs = v; saveAll(); render(); }))),
+      h('div', { class: 'opt' }, h('label', {}, 'Wanneer heb je gewonnen?'), seg([['first', 'Eerste tot'], ['best', 'Best of']], setup.fmt || 'first', v => { setup.fmt = v; saveAll(); render(); })),
+      h('div', { class: 'two' }, h('div', { class: 'opt' }, h('label', {}, 'Sets'), fmtStepper(setup.sets, 9)),
+        h('div', { class: 'opt' }, h('label', {}, 'Legs'), fmtStepper(setup.legs, 15))),
       h('button', { type: 'button', class: 'primary go', onclick: () => { if (!onlineName() || onlineName() === 'Jij') { setup.onName = ''; toast('Vul eerst je naam in'); return; } createRoom(); } }, 'Maak kamer')),
     h('section', { class: 'box' }, h('h2', {}, 'Meedoen met een kamer'), h('div', { class: 'add' }, code, h('button', { type: 'button', class: 'primary', onclick: () => { if (!onlineName() || onlineName() === 'Jij') return toast('Vul eerst je naam in'); joinRoom(code.value); } }, 'Doe mee')),
       h('p', { class: 'dim', style: 'margin:0;font-size:.82rem' }, 'Online werkt via een openbare berichtendienst (ntfy.sh). Deel je code alleen met mensen die je kent. Terug en corrigeren zijn online uitgeschakeld.'))
@@ -1962,7 +1995,20 @@ function coachProgress() {
     const better = rel < .05 ? null : lower ? d < 0 : d > 0;
     return h('li', {}, h('b', {}, name, h('span', { class: better == null ? 'let' : better ? 'goed' : 'werk' }, better == null ? 'gelijk' : better ? 'beter' : 'slechter')), h('small', {}, 'eerder ' + Math.round(was) + u + ' → laatste sessie ' + Math.round(now) + u));
   }) : [];
-  return h('section', { class: 'box' }, head,
+  const tcs = cs.filter(c => c.t && c.t.tot != null), tl = tcs.at(-1);
+  const TN = { e: 'Elleboog', d: 'Doorzwaai en pols', h: 'Houding (hoofd en schouder)', c: 'Constantie' };
+  const TD = { e: 'Zet je elleboog tegen een muur of deurpost en gooi 10 pijlen met alleen je onderarm.', d: 'Blijf na elke worp 2 seconden naar het bord wijzen, tot de pijl erin zit.', h: 'Kijk tijdens de hele worp naar één punt op het bord en houd je bovenlijf stil.', c: 'Gooi 10 pijlen en doe elke worp precies hetzelfde: zelfde stand, zelfde ritme.' };
+  let techBox = null;
+  if (tl) {
+    const before = tcs.slice(-6, -1), d = before.length ? tl.t.tot - Math.round(avgOf(before.map(c => c.t.tot))) : null;
+    const parts = Object.keys(TN).filter(k => tl.t[k] != null), weak = parts.slice().sort((a, b) => tl.t[a] - tl.t[b])[0];
+    techBox = h('div', { class: 'techbox' },
+      h('div', { class: 'techhead' }, h('div', {}, h('small', {}, 'Techniekscore'), h('div', { class: 'techbig' }, h('b', {}, String(tl.t.tot)), h('span', {}, '/100'))),
+        d != null && h('span', { class: 'pill ' + (Math.abs(d) < 2 ? '' : d > 0 ? 'up' : 'bad') }, (d > 0 ? '▲ +' : d < 0 ? '▼ ' : '= ') + d + ' t.o.v. eerder')),
+      h('ul', { class: 'plain' }, parts.map(k => h('li', { class: 'techrow' }, h('span', {}, TN[k]), h('b', {}, String(tl.t[k])), h('div', { class: 'bar' }, h('i', { style: 'width:' + tl.t[k] + '%' }))))),
+      weak != null && tl.t[weak] < 80 && h('p', { class: 'dim', style: 'margin:6px 0 0;font-size:.86rem' }, h('b', {}, 'Meeste winst: ' + TN[weak] + '. '), TD[weak]));
+  } else techBox = h('p', { class: 'dim', style: 'margin:0' }, 'Je techniekscore verschijnt na je volgende camerasessie van minstens 3 worpen.');
+  return h('section', { class: 'box' }, head, techBox,
     vals.length > 1 ? miniLine(vals, { min: 0, max: 100 }) : null,
     h('p', { style: 'margin:0' }, 'Constantiescore laatste sessie: ', h('b', {}, last.score + '/100'), ' · ' + plural(cs.length, 'sessie', 'sessies') + ' bewaard'),
     rows.length ? h('ul', { class: 'plain' }, rows) : h('p', { class: 'dim', style: 'margin:0;font-size:.82rem' }, 'Kom een andere keer terug met een nieuwe sessie: dan vergelijk ik je met nu.'));
@@ -2039,7 +2085,7 @@ function createTour() {
   if (ps.length < 3) return toast('Kies minstens 3 spelers');
   if (setup.tourShuffle) ps = shuffled(ps);
   const fmt = setup.tourFmt || 'ko';
-  TOUR = { fmt, cfg: { start: setup.start, out: setup.out, sets: setup.sets, legs: setup.legs }, p: ps, m: fmt === 'rr' ? rrSchedule(ps.length) : koRound1(ps.length), round: 1, champ: null, t: Date.now() };
+  TOUR = { fmt, cfg: { start: setup.start, out: setup.out, sets: setup.sets, legs: setup.legs, fmt: setup.fmt }, p: ps, m: fmt === 'rr' ? rrSchedule(ps.length) : koRound1(ps.length), round: 1, champ: null, t: Date.now() };
   tourAdvance(); saveAll(); render();
 }
 function tourResult(g) {
@@ -2091,7 +2137,7 @@ function renderTourOverview() {
       h('button', { type: 'button', onclick: () => { TOUR = null; saveAll(); render(); } }, 'Nieuw toernooi')));
   } else {
     parts.push(h('section', { class: 'box' }, h('div', { class: 'row-b' }, h('h2', {}, '🏆 ' + (T.fmt === 'ko' ? 'Knock-out' : 'Alle tegen alle')), h('span', { class: 'pill' }, plural(T.p.length, 'speler', 'spelers'))),
-      h('p', { class: 'dim', style: 'margin:0;font-size:.82rem' }, T.cfg.start + ' · ' + (T.cfg.out === 'double' ? 'dubbel uit' : 'gewoon uit') + ' · ' + formatText(T.cfg.sets, T.cfg.legs))));
+      h('p', { class: 'dim', style: 'margin:0;font-size:.82rem' }, T.cfg.start + ' · ' + (T.cfg.out === 'double' ? 'dubbel uit' : 'gewoon uit') + ' · ' + formatText(T.cfg.sets, T.cfg.legs, T.cfg.fmt === 'best'))));
     parts.push(h('section', { class: 'box daily' }, h('h2', {}, 'Volgende wedstrijd'),
       T.fmt === 'ko' && h('p', { class: 'dim', style: 'margin:0;font-size:.82rem' }, koRoundName(T, next.r)),
       h('div', { class: 'vs' }, h('span', {}, avatar(nm(next.a), T.p[next.a].c), h('b', {}, nm(next.a))), h('em', {}, 'vs'), h('span', {}, avatar(nm(next.b), T.p[next.b].c), h('b', {}, nm(next.b)))),
@@ -2220,7 +2266,7 @@ function renderFriends() {
   if (!ME) {
     const input = h('input', { type: 'text', maxlength: '20', placeholder: 'Jouw naam of bijnaam', value: meName() === 'Jij' ? '' : meName() });
     const names = roster.map(r => h('button', { type: 'button', onclick: () => { input.value = r.name; } }, r.name));
-    return root.replaceChildren(hero, h('section', { class: 'box' }, h('h2', {}, 'Maak je profiel'),
+    return root.replaceChildren(...[hero, accountCard()].filter(Boolean), h('section', { class: 'box' }, h('h2', {}, 'Maak je profiel'),
       h('p', { class: 'dim', style: 'margin:0;font-size:.95rem' }, 'Je krijgt een vaste vriendencode. Vrienden voegen jou toe met die code en jij hen met de hunne. Daarna zie je elkaars statistieken in een ranglijst en kun je elkaar uitnodigen voor een potje.'),
       names.length > 0 && h('div', { class: 'opt' }, h('label', {}, 'Ben je een van deze darters? Tik op je naam'), h('div', { class: 'presets' }, names)),
       h('div', { class: 'opt' }, h('label', {}, 'Jouw naam (gebruik een bijnaam, geen achternaam)'), h('div', { class: 'add' }, input)),
@@ -2237,7 +2283,7 @@ function renderFriends() {
   const code = h('input', { type: 'text', placeholder: 'Code van je vriend', maxlength: '8', autocapitalize: 'characters', autocomplete: 'off', style: 'text-transform:uppercase', onkeydown: e => { if (e.key === 'Enter') addFriend(code.value); } });
   const nameIn = h('input', { type: 'text', maxlength: '20', value: ME.name });
   const sel = fsel && rows.find(r => r.code === fsel);
-  root.replaceChildren(...[hero,
+  root.replaceChildren(...[hero, accountCard(),
     h('section', { class: 'box daily' }, h('h2', {}, 'Jouw vriendencode'), h('div', { class: 'code' }, ME.code),
       h('p', { class: 'dim', style: 'margin:0;text-align:center' }, 'Geef deze code aan je vrienden. Zij voeren hem hieronder in.'),
       h('button', { type: 'button', onclick: async () => { const t = 'Voeg me toe in Dartcoach! Mijn vriendencode: ' + ME.code + ' · https://stanb1531-svg.github.io/Dartcoach/'; try { if (navigator.share) { await navigator.share({ text: t }); return; } await navigator.clipboard.writeText(t); toast('Gekopieerd'); } catch {} } }, '📤 Code delen')),
@@ -2482,7 +2528,7 @@ let fbLast = 0;
 function feedbackBox() {
   let rating = 0; const ta = h('textarea', { placeholder: 'Wat vind je goed? Wat mis je of kan beter?', maxlength: '600' });
   const faces = ['😞', '🙁', '😐', '🙂', '😍'].map((f, i) => h('button', { type: 'button', 'aria-pressed': 'false', onclick: e => { rating = i + 1; faces.forEach((b, j) => b.setAttribute('aria-pressed', String(j === i))); } }, f));
-  return h('section', { class: 'box fb' }, h('h2', {}, '💬 Jouw mening telt'), h('p', { class: 'dim', style: 'margin:0;font-size:.85rem' }, 'Help ons de beste darts-app te maken. Je bericht is anoniem, tenzij je je naam erin zet.'),
+  return h('details', { class: 'box fb plan' }, h('summary', {}, h('span', {}, h('b', {}, '💬 Jouw mening telt'), h('small', {}, 'Tip of idee? Laat het weten')), h('span', { class: 'pill' }, 'Open')), h('p', { class: 'dim', style: 'margin:0;font-size:.85rem' }, 'Help ons de beste darts-app te maken. Je bericht is anoniem, tenzij je je naam erin zet.'),
     h('div', { class: 'faces' }, faces), ta,
     h('button', { type: 'button', class: 'primary', onclick: async () => {
       const msg = ta.value.trim(); if (!msg && !rating) return toast('Schrijf iets of kies een smiley');
@@ -2490,6 +2536,93 @@ function feedbackBox() {
       try { const r = await fetch(FB_URL, { method: 'POST', body: JSON.stringify({ rating, msg, v: 12, who: ME ? ME.name : null }) }); if (!r.ok) throw 0; ta.value = ''; toast('Bedankt voor je feedback! 🙏'); }
       catch { fbLast = 0; toast('Versturen mislukt. Probeer het later opnieuw'); } } }, 'Versturen'));
 }
+
+// ---------- account en cloud (Firebase) ----------
+const FBV = '10.12.2', CLOUD_KEYS = ['dc.roster', 'dc.history', 'dc.rec', 'dc.daily', 'dc.ach', 'dc.focus', 'dc.prog', 'dc.coach', 'dc.me', 'dc.friends', 'dc.plan'];
+const rawBlob = (skip) => { const o = {}; for (const k of CLOUD_KEYS) { if (skip && skip.includes(k)) continue; try { const v = localStorage.getItem(k); if (v != null) o[k] = v; } catch {} } return JSON.stringify(o); };
+const hashStr = s => { let x = 5381; for (let i = 0; i < s.length; i++) x = ((x << 5) + x + s.charCodeAt(i)) | 0; return x + ':' + s.length; };
+const cloudMeta = () => store.get('dc.cloud', {});
+const cloudMsg = e => ({ 'auth/invalid-credential': 'E-mail of wachtwoord klopt niet.', 'auth/wrong-password': 'E-mail of wachtwoord klopt niet.', 'auth/user-not-found': 'E-mail of wachtwoord klopt niet.', 'auth/email-already-in-use': 'Dit e-mailadres heeft al een account. Log in.', 'auth/weak-password': 'Kies een wachtwoord van minstens 8 tekens.', 'auth/invalid-email': 'Dit e-mailadres klopt niet.', 'auth/network-request-failed': 'Geen verbinding. Probeer het later opnieuw.', 'auth/too-many-requests': 'Te veel pogingen. Wacht even en probeer opnieuw.', 'auth/requires-recent-login': 'Log opnieuw in en probeer het dan nog een keer.' }[e && e.code] || 'Er ging iets mis. Probeer het opnieuw.');
+function cloudRefresh() { const v = $('friendsView'); if (v && !v.hidden) renderFriends(); }
+async function cloudInit() {
+  if (CL.state && CL.state !== 'error') return;
+  CL.state = 'loading';
+  let cfg = null; try { cfg = (await import('./firebase-config.js')).default; } catch {}
+  if (!cfg || !cfg.apiKey) { CL.state = 'off'; return; }
+  try {
+    const base = 'https://www.gstatic.com/firebasejs/' + FBV + '/';
+    const [A, Au, Fs] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
+    CL.Au = Au; CL.Fs = Fs; const app = A.initializeApp(cfg); CL.auth = Au.getAuth(app); CL.db = Fs.getFirestore(app);
+    Au.onAuthStateChanged(CL.auth, u => { CL.user = u; CL.state = 'ready'; cloudRefresh(); if (u) cloudSync('start'); });
+  } catch { CL.state = 'error'; cloudRefresh(); }
+}
+function queueSync() { if (!CL.user || CL.busy) return; clearTimeout(CL.t); CL.t = setTimeout(() => cloudSync('auto'), 8000); }
+async function cloudUpload(blob) {
+  const now = Date.now();
+  await CL.Fs.setDoc(CL.Fs.doc(CL.db, 'users', CL.user.uid), { data: blob, updated: now, v: 1 });
+  store.set('dc.cloud', { uid: CL.user.uid, at: now, hash: hashStr(blob) });
+}
+function cloudApply(d) {
+  const data = JSON.parse(d.data);
+  for (const k of CLOUD_KEYS) { try { if (data[k] != null) localStorage.setItem(k, data[k]); else localStorage.removeItem(k); } catch {} }
+  store.set('dc.cloud', { uid: CL.user.uid, at: d.updated, hash: hashStr(rawBlob()) });
+  location.reload();
+}
+async function cloudSync(how) {
+  if (!CL.user || CL.busy) return; CL.busy = true; const manual = how === 'manual';
+  try {
+    saveAll(); saveMe();
+    let blob = rawBlob(); if (blob.length > 900000) blob = rawBlob(['dc.history']); if (blob.length > 900000) throw { code: 'size' };
+    const meta = cloudMeta(), same = meta.uid === CL.user.uid, snap = await CL.Fs.getDoc(CL.Fs.doc(CL.db, 'users', CL.user.uid));
+    const changed = !same || meta.hash !== hashStr(blob), cd = snap.exists() ? snap.data() : null, cloudNew = cd && cd.updated > (same ? meta.at : 0);
+    const idle = !G && !TR && !MG && !TOUR;
+    if (!cd) { await cloudUpload(blob); if (manual) toast('Opgeslagen in je account ✓'); }
+    else if (!cloudNew) { if (changed) await cloudUpload(blob); if (manual) toast(changed ? 'Opgeslagen in je account ✓' : 'Alles is al bijgewerkt ✓'); }
+    else if (!changed || !roster.length) { if (idle || manual) cloudApply(cd); }
+    else if (how === 'start' || manual) {
+      showModal('Welke gegevens wil je houden?', [h('p', { class: 'dim' }, 'In je account staan al andere gegevens dan op dit toestel.')], [
+        h('button', { type: 'button', class: 'primary', onclick: () => { closeModal(); cloudApply(cd); } }, 'Gegevens uit mijn account'),
+        h('button', { type: 'button', onclick: async () => { closeModal(); try { await cloudUpload(blob); toast('Dit toestel is nu opgeslagen in je account ✓'); cloudRefresh(); } catch (e) { toast(cloudMsg(e)); } } }, 'Gegevens van dit toestel'),
+        h('button', { type: 'button', onclick: closeModal }, 'Later beslissen')]);
+    }
+    cloudRefresh();
+  } catch (e) { if (manual) toast(e && e.code === 'size' ? 'Er is te veel data om op te slaan.' : cloudMsg(e)); }
+  CL.busy = false;
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && CL.user && Date.now() - (CL.last || 0) > 30000) { CL.last = Date.now(); cloudSync('auto'); } });
+function privacyModal() {
+  showModal('Privacy bij je account', [
+    h('p', {}, 'Wat we bewaren: je e-mailadres (alleen om in te loggen) en je darts-gegevens: spelers, uitslagen, oefenresultaten, prestaties en je vriendenlijst.'),
+    h('p', {}, 'Waar: bij Google (Firebase). Alleen jij kunt je gegevens lezen en wijzigen. We delen ze niet en gebruiken ze niet voor reclame.'),
+    h('p', {}, 'Verwijderen: onder "Account verwijderen" wis je je account en alle opgeslagen gegevens. Op je toestel blijft je lokale data staan.')],
+    [h('button', { type: 'button', class: 'primary', onclick: closeModal }, 'Begrepen')]);
+}
+function accountCard() {
+  if (CL.state === 'off' || CL.state == null) return null;
+  const pill = t => h('span', { class: 'pill' + (CL.user ? ' on' : '') }, t);
+  if (CL.state === 'loading') return h('section', { class: 'box' }, h('b', {}, '👤 Account'), h('p', { class: 'dim', style: 'margin:4px 0 0' }, 'Laden…'));
+  if (CL.state === 'error') return h('section', { class: 'box' }, h('b', {}, '👤 Account'), h('p', { class: 'dim', style: 'margin:4px 0' }, 'Geen verbinding met je account. Je kunt gewoon verder spelen.'), h('button', { type: 'button', onclick: () => { CL.state = null; cloudRefresh(); cloudInit(); } }, 'Opnieuw proberen'));
+  const run = async fn => { try { await fn(); } catch (e) { toast(cloudMsg(e)); } };
+  if (CL.user) {
+    const m = cloudMeta(), at = m.at ? new Date(m.at).toLocaleString('nl-NL', { timeZone: 'Europe/Amsterdam', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'nog niet';
+    return h('details', { class: 'box plan' }, h('summary', {}, h('span', {}, h('b', {}, '👤 Account'), h('small', {}, CL.user.email + ' · opgeslagen ' + at)), pill('Ingelogd')),
+      h('div', { class: 'two' }, h('button', { type: 'button', class: 'primary', onclick: () => cloudSync('manual') }, 'Nu opslaan'),
+        h('button', { type: 'button', onclick: () => run(async () => { clearTimeout(CL.t); await CL.Au.signOut(CL.auth); store.set('dc.cloud', {}); toast('Uitgelogd'); }) }, 'Uitloggen')),
+      h('button', { type: 'button', class: 'linkbtn', onclick: privacyModal }, 'Privacy'),
+      h('button', { type: 'button', class: 'linkbtn danger', onclick: () => showModal('Account verwijderen?', [h('p', {}, 'Je account en alle gegevens in de cloud worden gewist. Dit kan niet ongedaan worden gemaakt. Op dit toestel blijft je data staan.')], [
+        h('button', { type: 'button', class: 'primary', onclick: () => { closeModal(); run(async () => { const u = CL.user; await CL.Fs.deleteDoc(CL.Fs.doc(CL.db, 'users', u.uid)); await CL.Au.deleteUser(u); store.set('dc.cloud', {}); toast('Account verwijderd'); }); } }, 'Ja, verwijderen'),
+        h('button', { type: 'button', onclick: closeModal }, 'Annuleren')]) }, 'Account verwijderen'));
+  }
+  const em = h('input', { type: 'email', placeholder: 'E-mailadres', autocomplete: 'email', inputmode: 'email' }), pw = h('input', { type: 'password', placeholder: 'Wachtwoord (minstens 8 tekens)', autocomplete: 'current-password' });
+  const ok = () => { const e = em.value.trim(); if (!e || !pw.value) { toast('Vul je e-mail en wachtwoord in'); return null; } return [CL.auth, e, pw.value]; };
+  return h('details', { class: 'box plan' }, h('summary', {}, h('span', {}, h('b', {}, '👤 Account'), h('small', {}, 'Bewaar je data veilig en gebruik ze op meerdere telefoons')), pill('Inloggen')),
+    h('div', { class: 'add', style: 'display:grid;gap:8px' }, em, pw),
+    h('div', { class: 'two' }, h('button', { type: 'button', class: 'primary', onclick: () => { const a = ok(); if (a) run(async () => { await CL.Au.signInWithEmailAndPassword(...a); toast('Ingelogd ✓'); }); } }, 'Inloggen'),
+      h('button', { type: 'button', onclick: () => { const a = ok(); if (!a) return; if (pw.value.length < 8) return toast('Kies een wachtwoord van minstens 8 tekens.'); run(async () => { await CL.Au.createUserWithEmailAndPassword(...a); toast('Account gemaakt ✓'); }); } }, 'Account maken')),
+    h('button', { type: 'button', class: 'linkbtn', onclick: () => { const e = em.value.trim(); if (!e) return toast('Vul eerst je e-mailadres in'); run(async () => { await CL.Au.sendPasswordResetEmail(CL.auth, e); toast('Als dit adres bestaat, krijg je een e-mail om je wachtwoord te herstellen.'); }); } }, 'Wachtwoord vergeten?'),
+    h('button', { type: 'button', class: 'linkbtn', onclick: privacyModal }, 'Wat wordt er bewaard? (privacy)'));
+}
+cloudInit();
 
 // ---------- tabbladen onderin ----------
 const VIEWS = ['coachView', 'gameView', 'infoView', 'friendsView'];
