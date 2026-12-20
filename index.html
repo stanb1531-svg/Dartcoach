@@ -262,6 +262,12 @@ li.tm .who{display:flex;gap:6px;align-items:center}
 .mgl .row{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 12px;border-radius:16px;background:#fff;border:2px solid transparent;margin-bottom:6px}.mgl .row.cur{border-color:#1d8a4b;background:linear-gradient(#fff,#e4efff)}.mgl .row.out{opacity:.5}
 .mgl .who{display:grid;min-width:0}.mgl .who small{color:#5b6788}.mgl .big{font-size:2rem;font-weight:900;color:#1b3a8a}
 .mg-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.mgc{display:grid;gap:2px;justify-items:center;padding:10px 4px;text-align:center}.mgc .ic{font-size:1.6rem}.mgc b{font-size:.9rem}.mgc small{font-size:.72rem;color:#5b6788}.mgc.on{border-color:#1d8a4b;background:#e8f6ee;box-shadow:0 0 0 2px #1d8a4b}
+.mrow{display:grid;gap:2px;padding:8px 10px;border-radius:12px;background:#fff;border:1px solid #e3e8f4;margin-bottom:6px}.mrow .pl{display:flex;justify-content:space-between;gap:8px}.mrow .pl b{min-width:1.4em;text-align:right}.mrow .pl.win{font-weight:800;color:#171a21}.mrow .pl.lose{color:#6b7390}
+.sess h3{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:10px 0 6px;font-size:1rem}.livetag{font-size:.75rem;font-weight:800;color:#d8282f}
+details.dayd>summary{display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;list-style:none}details.dayd>summary::-webkit-details-marker{display:none}details.dayd summary span:first-child{display:grid}details.dayd summary small{color:#5b6788;font-weight:500}
+.sechd{font-size:1.05rem;margin:6px 4px 0;color:#33406a}
+.plan>summary{display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;list-style:none}.plan>summary::-webkit-details-marker{display:none}.plan summary span:first-child{display:grid}.plan summary small{color:#5b6788;font-weight:500}
+.ptask{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;padding:6px 0;border-bottom:1px solid #eef1f8}.ptask .pt{display:flex;justify-content:space-between;gap:8px;grid-column:1/2}.ptask .bar{grid-column:1/2}.ptask button.mini{grid-row:1/3;grid-column:2;padding:6px 14px;min-height:0}
 #friendsRoot .dim{line-height:1.35}
 .fb textarea{width:100%;min-height:90px;border-radius:14px;border:1px solid var(--line);padding:10px;font:inherit;background:#fff;color:var(--ink,#171a21)}
 .faces{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.faces button{font-size:1.6rem;padding:6px 0}.faces button[aria-pressed=true]{background:#fff3c4;border-color:#f2b705}
@@ -995,8 +1001,8 @@ function renderSetup() {
             else if (setup.bot == null && setup.sel.length >= 8) return toast('Maximaal 8 spelers per spel');
             else setup.bot = i;
             saveAll(); render();
-          } }, h('b', {}, b.h), h('small', {}, b.n + ' · ' + b.avg)))),
-      h('p', { class: 'dim', style: 'margin:0' }, setup.bot == null ? 'Kies een tegenstander om tegen te spelen. Tik nog een keer om hem weg te halen.' : BOTS[setup.bot].h + ' (' + BOTS[setup.bot].n.toLowerCase() + ') doet mee.' + (setup.sel.length ? '' : ' Kies hierboven minstens één speler.'))),
+          } }, h('b', {}, b.h), h('small', {}, 'nr. ' + b.r + ' · ' + b.avg)))),
+      h('p', { class: 'dim', style: 'margin:0' }, setup.bot == null ? 'Kies een tegenstander, van beginner (links boven) tot wereldtop. De naam en plek zijn de wereldranglijst; hij speelt op een eigen niveau en niet zoals de echte speler. Tik nog een keer om hem weg te halen.' : BOTS[setup.bot].h + ' (nr. ' + BOTS[setup.bot].r + ' van de wereld) doet mee.' + (setup.sel.length ? '' : ' Kies hierboven minstens één speler.'))),
     h('section', { class: 'box' },
       h('h2', {}, 'Spelregels'),
       h('div', { class: 'opt' }, h('label', {}, 'Snel kiezen'), h('div', { class: 'presets' }, PRESETS.map(([t, sub, v]) =>
@@ -1019,7 +1025,7 @@ function renderSetup() {
       h('ul', { class: 'hist' }, hist.slice(0, 6).map(m => h('li', {}, h('b', {}, m.w + ' wint'), h('span', {}, m.fmt + ' · ' + m.players.map(p => p.n + ' ' + fmtAvg(p.avg)).join(' · ')),
         h('small', {}, new Date(m.t).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }))))))
   ].filter(Boolean);
-  root.replaceChildren(...[heroEl, welcomeCard(), dailyCard(), planCard(), tourBanner(), modeSwitch(), ...(setup.mode === 'train' ? trainParts() : setup.mode === 'online' ? onlineParts() : setup.mode === 'mini' ? miniParts(matchParts[0]) : setup.mode === 'tour' ? tourParts(matchParts[0], matchParts[2]) : matchParts), feedbackBox()].filter(Boolean));
+  root.replaceChildren(...[heroEl, welcomeCard(), dailyCard(), tourBanner(), modeSwitch(), ...(setup.mode === 'train' ? trainParts() : setup.mode === 'online' ? onlineParts() : setup.mode === 'mini' ? miniParts(matchParts[0]) : setup.mode === 'tour' ? tourParts(matchParts[0], matchParts[2]) : matchParts), planCard(false), feedbackBox()].filter(Boolean));
   if (focusName) { focusName = false; input.focus(); }
 }
 function buildGame(cfg, plist) {
@@ -1039,12 +1045,12 @@ function startGame() {
 // ---------- dartbot ----------
 const BOARD = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
 const BOTS = [
-  { h: 'Kees', n: 'Beginner', avg: '±25', t: .03, d: .06, b: .04 },
-  { h: 'Mieke', n: 'Amateur', avg: '±40', t: .10, d: .13, b: .10 },
-  { h: 'Jan', n: 'Clubspeler', avg: '±55', t: .20, d: .22, b: .20 },
-  { h: 'Sanne', n: 'Gevorderd', avg: '±70', t: .30, d: .32, b: .30 },
-  { h: 'Dirk', n: 'Profspeler', avg: '±90', t: .44, d: .44, b: .40 },
-  { h: 'Frank', n: 'Wereldtop', avg: '±110', t: .58, d: .55, b: .50 }];
+  { r: 32, h: 'Cullen', n: 'Beginner', avg: '±25', t: .03, d: .06, b: .04 },
+  { r: 24, h: 'Cross', n: 'Amateur', avg: '±40', t: .10, d: .13, b: .10 },
+  { r: 16, h: 'Dobey', n: 'Clubspeler', avg: '±55', t: .20, d: .22, b: .20 },
+  { r: 10, h: 'Bunting', n: 'Gevorderd', avg: '±70', t: .30, d: .32, b: .30 },
+  { r: 4, h: 'Humphries', n: 'Profspeler', avg: '±90', t: .44, d: .44, b: .40 },
+  { r: 1, h: 'Littler', n: 'Wereldtop', avg: '±110', t: .58, d: .55, b: .50 }];
 let botT = null;
 function botAim(rem, D) {
   if (rem === 50) return [25, 2];
@@ -1379,7 +1385,7 @@ document.addEventListener('keydown', e => {
 });
 
 // ---------- info ----------
-const FALLBACK = {"updated": "2026-12-18", "source": "Sky Sports", "sourceUrl": "https://www.skysports.com/darts/news/13622245/world-darts-championship-2027-schedule-fixtures-results-and-order-of-play-from-alexandra-palace-as-luke-littler-defends-title", "liveUrl": "https://www.skysports.com/darts/schedule", "moreUrl": "https://www.live-darts.com/pdc-darts-news/pdc-world-championship/pdc-world-darts-championship-2026-27-schedule/", "days": [{"date": "2026-12-18", "title": "WK Darts, ronde 1", "sessions": [{"name": "Middagsessie", "start": "2026-12-18T12:30:00Z", "matches": ["Brendan Dolan – Ryuta Arihara", "(27) Ryan Joyce – Leon Weber", "Peter Wright – Henry Coates", "(12) Martin Schindler – Mario Vandenbogaerde"]}, {"name": "Avondsessie", "start": "2026-12-18T19:00:00Z", "matches": ["Mickey Mansell – Cam Crabtree", "Keane Barry – Fallon Sherrock", "(6) Michael van Gerwen – Jose Marques", "(29) William O’Connor – Lihao Wen"]}]}, {"date": "2026-12-19", "title": "WK Darts, ronde 1", "sessions": [{"name": "Middagsessie", "start": "2026-12-19T12:30:00Z", "matches": ["Richard Veenstra – Man Lok Leung", "David Chisnall – Lisa Ashton", "(21) Krzysztof Ratajski – Jim Long", "(15) Danny Noppert – Brayden Hall"]}, {"name": "Avondsessie", "start": "2026-12-19T19:00:00Z", "matches": ["Mike De Decker – Nitin Kumar", "Ricardo Pietreczko – Daniel Klose", "(9) Nathan Aspinall – Jimmy van Schie", "(19) Luke Woodhouse – Ben Robb"]}]}], "ranges": [{"from": "2026-12-20", "to": "2026-12-23", "name": "WK Darts, ronde 2", "note": "Best of 5 sets. Onder meer Luke Littler – Maik Kuivenhoven, Joe Cullen – Scott Williams en Cor Dekker – Ian White staan in de loting. Op welke dag en tijd precies, wordt pas kort van tevoren bekend."}, {"from": "2026-12-27", "to": "2026-12-29", "name": "WK Darts, ronde 3", "note": "Best of 7 sets. De wedstrijden volgen na ronde 2."}, {"from": "2026-12-29", "to": "2026-12-30", "name": "WK Darts, ronde 4", "note": "Best of 7 sets (laatste 16). De wedstrijden volgen na ronde 3."}, {"from": "2027-01-01", "to": "2027-01-01", "name": "WK Darts, kwartfinales", "note": "Best of 9 sets."}, {"from": "2027-01-02", "to": "2027-01-02", "name": "WK Darts, halve finales", "note": "Best of 11 sets."}, {"from": "2027-01-03", "to": "2027-01-03", "name": "WK Darts, finale", "note": "Best of 13 sets."}], "calendar": [{"name": "WK Darts 2026/27", "from": "2026-12-11", "to": "2027-01-03", "place": "Alexandra Palace, Londen"}, {"name": "Winmau World Masters", "from": "2027-01-27", "to": "2027-01-31", "place": "Milton Keynes"}, {"name": "Premier League Darts, start", "from": "2027-02-04", "to": "2027-02-04", "place": "Glasgow"}, {"name": "Premier League Darts, finale", "from": "2027-05-27", "to": "2027-05-27", "place": "The O2, Londen"}, {"name": "World Cup of Darts", "from": "2027-06-10", "to": "2027-06-13", "place": "Frankfurt"}, {"name": "European Open", "from": "2027-06-18", "to": "2027-06-20", "place": "Salzburg"}, {"name": "World Matchplay", "from": "2027-07-17", "to": "2027-07-25", "place": "Blackpool"}, {"name": "World Grand Prix", "from": "2027-09-27", "to": "2027-10-03", "place": "Leicester"}, {"name": "European Championship", "from": "2027-10-26", "to": "2027-10-31", "place": "Dortmund"}, {"name": "Grand Slam of Darts", "from": "2027-11-06", "to": "2027-11-14", "place": "Wolverhampton"}, {"name": "Players Championship Finals", "from": "2027-11-26", "to": "2027-11-28", "place": "Minehead"}], "calendarSource": "William Hill (PDC-kalender 2027)", "calendarUrl": "https://news.williamhill.com/darts/pdc-darts-calendar-2027/"};
+const FALLBACK = {"updated": "2026-12-20", "source": "Sky Sports", "sourceUrl": "https://www.skysports.com/darts/news/13622245/world-darts-championship-2027-schedule-fixtures-results-and-order-of-play-from-alexandra-palace-as-luke-littler-defends-title", "liveUrl": "https://www.skysports.com/darts/schedule", "moreUrl": "https://www.live-darts.com/pdc-darts-news/pdc-world-championship/pdc-world-darts-championship-2026-27-schedule/", "days": [{"date": "2026-12-11", "title": "WK Darts, ronde 1", "sessions": [{"name": "Speeldag", "start": null, "matches": [{"a": "(32) Joe Cullen", "b": "Tommy Morris", "s": "3-1"}, {"a": "Max Hopp", "b": "Greg Ritchie", "s": "3-2"}, {"a": "(1) Luke Littler", "b": "Christian Kist", "s": "3-0"}, {"a": "Jeffrey de Graaf", "b": "David Fidler", "s": "3-0"}]}]}, {"date": "2026-12-12", "title": "WK Darts, ronde 1", "sessions": [{"name": "Middagsessie", "start": "2026-12-12T12:30:00Z", "matches": [{"a": "Scott Williams", "b": "Jeffrey de Zwaan", "s": "3-0"}, {"a": "Cameron Menzies", "b": "Jack Drayton", "s": "0-3"}, {"a": "Callan Rydz", "b": "Kaya Baysal", "s": "3-0"}, {"a": "(11) Wessel Nijman", "b": "Jamai van den Herik", "s": "3-2"}]}, {"name": "Avondsessie", "start": "2026-12-12T19:00:00Z", "matches": [{"a": "Maik Kuivenhoven", "b": "Adam Sevada", "s": "3-2"}, {"a": "(26) Niels Zonneveld", "b": "Gary Mawson", "s": "3-0"}, {"a": "(8) James Wade", "b": "Beau Greaves", "s": "0-3"}, {"a": "Gabriel Clemens", "b": "Mal Cuming", "s": "3-2"}]}]}, {"date": "2026-12-13", "title": "WK Darts, ronde 1", "sessions": [{"name": "Middagsessie", "start": "2026-12-13T12:30:00Z", "matches": [{"a": "Ian White", "b": "Kam Weng Cheng", "s": "3-0"}, {"a": "Connor Scutt", "b": "Carl Wilson", "s": "3-1"}, {"a": "(28) Andrew Gilding", "b": "Lok Yin Lee", "s": "3-1"}, {"a": "(16) Chris Dobey", "b": "Cor Dekker", "s": "2-3"}]}, {"name": "Avondsessie", "start": "2026-12-13T19:00:00Z", "matches": [{"a": "Madars Razma", "b": "Paolo Nebrida", "s": "1-3"}, {"a": "Lukas Wenig", "b": "Vicky Pruim", "s": "3-0"}, {"a": "(2) Gian van Veen", "b": "Fred Krueger", "s": "3-0"}, {"a": "(18) Gary Anderson", "b": "Jurjen van der Velde", "s": "3-0"}]}]}, {"date": "2026-12-14", "title": "WK Darts, ronde 1", "sessions": [{"name": "Speeldag", "start": null, "matches": [{"a": "Kim Huybrechts", "b": "Haruki Muramatsu", "s": "0-3"}, {"a": "(24) Rob Cross", "b": "Derek Coulson", "s": "3-0"}, {"a": "(7) Ross Smith", "b": "Rusty-Jake Rodriguez", "s": "3-1"}, {"a": "Michael Smith", "b": "Brody Klinge", "s": "3-0"}]}]}, {"date": "2026-12-15", "title": "WK Darts, ronde 1", "sessions": [{"name": "Speeldag", "start": null, "matches": [{"a": "Justin Hood", "b": "Daniel Larsson", "s": "3-1"}, {"a": "(31) Daryl Gurney", "b": "Andras Borbely", "s": "3-0"}, {"a": "Alan Soutar", "b": "Alexander Merkx", "s": "3-0"}, {"a": "(14) Ryan Searle", "b": "Tom Sykes", "s": "3-2"}, {"a": "Cristo Reyes", "b": "Archie Self", "s": "1-3"}, {"a": "James Hurrell", "b": "Charlie Manby", "s": "2-3"}, {"a": "(5) Jonny Clayton", "b": "Joe Hunt", "s": "2-3"}, {"a": "(22) Damon Heta", "b": "Anton Ostlund"}]}]}, {"date": "2026-12-16", "title": "WK Darts, ronde 1", "sessions": [{"name": "Middagsessie", "start": "2026-12-16T12:30:00Z", "matches": [{"a": "Sebastian Bialecki", "b": "Christian Perez", "s": "1-3"}, {"a": "Rob Owen", "b": "David Cameron", "s": "3-0"}, {"a": "(17) Kevin Doets", "b": "Dawid Herberg", "s": "3-0"}, {"a": "(13) Josh Rock", "b": "Adam Gawlas", "s": "1-3"}]}, {"name": "Avondsessie", "start": "2026-12-16T19:00:00Z", "matches": [{"a": "Karel Sedlacek", "b": "David Munyua", "s": "3-0"}, {"a": "Raymond van Barneveld", "b": "Gemma Hayter", "s": "3-1"}, {"a": "(4) Luke Humphries", "b": "Owen Bates", "s": "3-0"}, {"a": "(30) Niko Springer", "b": "Tom Bissell", "s": "3-2"}]}]}, {"date": "2026-12-17", "title": "WK Darts, ronde 1", "sessions": [{"name": "Middagsessie", "start": "2026-12-17T12:30:00Z", "matches": [{"a": "Mensur Suljovic", "b": "Stef Kosters", "s": "3-0"}, {"a": "Ritchie Edhouse", "b": "Darius Labanauskas", "s": "3-1"}, {"a": "(23) Dirk van Duijvenbode", "b": "Rudie van Staden", "s": "3-1"}, {"a": "(10) Stephen Bunting", "b": "Motomu Sakai", "s": "3-0"}]}, {"name": "Avondsessie", "start": "2026-12-17T19:00:00Z", "matches": [{"a": "Bradley Brooks", "b": "Paul Krohne", "s": "3-2"}, {"a": "(20) Jermaine Wattimena", "b": "Jesus Salate", "s": "3-0"}, {"a": "(3) Gerwyn Price", "b": "Raymond Smith", "s": "2-3"}, {"a": "Ricky Evans", "b": "Darryl Pilgrim", "s": "3-0"}]}]}, {"date": "2026-12-18", "title": "WK Darts, ronde 1", "sessions": [{"name": "Middagsessie", "start": "2026-12-18T12:30:00Z", "matches": [{"a": "Brendan Dolan", "b": "Ryuta Arihara", "s": "2-3"}, {"a": "(27) Ryan Joyce", "b": "Leon Weber", "s": "3-2"}, {"a": "Peter Wright", "b": "Henry Coates", "s": "1-3"}, {"a": "(12) Martin Schindler", "b": "Mario Vandenbogaerde", "s": "3-1"}]}, {"name": "Avondsessie", "start": "2026-12-18T19:00:00Z", "matches": [{"a": "Mickey Mansell", "b": "Cam Crabtree", "s": "0-3"}, {"a": "Keane Barry", "b": "Fallon Sherrock", "s": "3-1"}, {"a": "(6) Michael van Gerwen", "b": "Jose Marques", "s": "3-0"}, {"a": "(29) William O’Connor", "b": "Lihao Wen", "s": "3-0"}]}]}, {"date": "2026-12-19", "title": "WK Darts, ronde 1", "sessions": [{"name": "Middagsessie", "start": "2026-12-19T12:30:00Z", "matches": [{"a": "Richard Veenstra", "b": "Man Lok Leung", "s": "0-3"}, {"a": "David Chisnall", "b": "Lisa Ashton", "s": "3-0"}, {"a": "(21) Krzysztof Ratajski", "b": "Jim Long", "s": "3-0"}, {"a": "(15) Danny Noppert", "b": "Brayden Hall", "s": "3-2"}]}, {"name": "Avondsessie", "start": "2026-12-19T19:00:00Z", "matches": [{"a": "Mike De Decker", "b": "Nitin Kumar", "s": "2-3"}, {"a": "Ricardo Pietreczko", "b": "Daniel Klose", "s": "3-0"}, {"a": "(9) Nathan Aspinall", "b": "Jimmy van Schie"}, {"a": "(19) Luke Woodhouse", "b": "Ben Robb"}]}]}, {"date": "2026-12-20", "title": "WK Darts, ronde 2", "sessions": [{"name": "Middagsessie", "start": "2026-12-20T12:30:00Z", "matches": [{"a": "Cor Dekker", "b": "Ian White"}, {"a": "Andrew Gilding", "b": "Haruki Muramatsu"}, {"a": "Jack Drayton", "b": "Jeffrey de Graaf"}, {"a": "(32) Joe Cullen", "b": "Scott Williams"}]}, {"name": "Avondsessie", "start": "2026-12-20T19:00:00Z", "matches": [{"a": "(17) Kevin Doets", "b": "Connor Scutt"}, {"a": "Beau Greaves", "b": "Gabriel Clemens"}, {"a": "(1) Luke Littler", "b": "Maik Kuivenhoven"}, {"a": "Jermaine Wattimena", "b": "Ricky Evans"}]}]}, {"date": "2026-12-21", "title": "WK Darts, ronde 2", "sessions": [{"name": "Middagsessie", "start": "2026-12-21T12:30:00Z", "matches": [{"a": "William O’Connor", "b": "Ritchie Edhouse"}, {"a": "Krzysztof Ratajski", "b": "Christian Perez"}, {"a": "Adam Gawlas", "b": "Charlie Manby"}, {"a": "Rob Cross", "b": "Ricardo Pietreczko"}]}, {"name": "Avondsessie", "start": "2026-12-21T19:00:00Z", "matches": [{"a": "Martin Schindler", "b": "Karel Sedlacek"}, {"a": "Joe Hunt", "b": "Archie Self"}, {"a": "Luke Humphries", "b": "Bradley Brooks"}, {"a": "Nathan Aspinall / Jimmy van Schie", "b": "Callan Rydz"}]}]}], "ranges": [{"from": "2026-12-20", "to": "2026-12-23", "name": "WK Darts, ronde 2", "note": "Best of 5 sets. Onder meer Luke Littler – Maik Kuivenhoven, Joe Cullen – Scott Williams en Cor Dekker – Ian White staan in de loting. Op welke dag en tijd precies, wordt pas kort van tevoren bekend."}, {"from": "2026-12-27", "to": "2026-12-29", "name": "WK Darts, ronde 3", "note": "Best of 7 sets. De wedstrijden volgen na ronde 2."}, {"from": "2026-12-29", "to": "2026-12-30", "name": "WK Darts, ronde 4", "note": "Best of 7 sets (laatste 16). De wedstrijden volgen na ronde 3."}, {"from": "2027-01-01", "to": "2027-01-01", "name": "WK Darts, kwartfinales", "note": "Best of 9 sets."}, {"from": "2027-01-02", "to": "2027-01-02", "name": "WK Darts, halve finales", "note": "Best of 11 sets."}, {"from": "2027-01-03", "to": "2027-01-03", "name": "WK Darts, finale", "note": "Best of 13 sets."}], "calendar": [{"name": "WK Darts 2026/27", "from": "2026-12-11", "to": "2027-01-03", "place": "Alexandra Palace, Londen"}, {"name": "Winmau World Masters", "from": "2027-01-27", "to": "2027-01-31", "place": "Milton Keynes"}, {"name": "Premier League Darts, start", "from": "2027-02-04", "to": "2027-02-04", "place": "Glasgow"}, {"name": "Premier League Darts, finale", "from": "2027-05-27", "to": "2027-05-27", "place": "The O2, Londen"}, {"name": "World Cup of Darts", "from": "2027-06-10", "to": "2027-06-13", "place": "Frankfurt"}, {"name": "European Open", "from": "2027-06-18", "to": "2027-06-20", "place": "Salzburg"}, {"name": "World Matchplay", "from": "2027-07-17", "to": "2027-07-25", "place": "Blackpool"}, {"name": "World Grand Prix", "from": "2027-09-27", "to": "2027-10-03", "place": "Leicester"}, {"name": "European Championship", "from": "2027-10-26", "to": "2027-10-31", "place": "Dortmund"}, {"name": "Grand Slam of Darts", "from": "2027-11-06", "to": "2027-11-14", "place": "Wolverhampton"}, {"name": "Players Championship Finals", "from": "2027-11-26", "to": "2027-11-28", "place": "Minehead"}], "calendarSource": "William Hill (PDC-kalender 2027)", "calendarUrl": "https://news.williamhill.com/darts/pdc-darts-calendar-2027/", "liveUrl2": "https://www.flashscore.nl/darts/", "note": "Uitslagen tot en met zaterdagavond 19 december. Sessies vanaf ronde 2 beginnen om 12:30 en 19:00 Britse tijd. Op 22 en 23 december volgt de rest van ronde 2."};
 let SCHEMA = FALLBACK, infoTab = store.get('dc.infoTab', 'today'), darterFilter = 'all', factIdx = null;
 async function loadSchema() {
   try {
@@ -1431,10 +1437,25 @@ const dnum = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) 
 const dshort = s => +s.slice(8, 10) + ' ' + MON[+s.slice(5, 7) - 1];
 const drange = (a, b) => a === b ? dshort(a) : (a.slice(0, 7) === b.slice(0, 7) ? +a.slice(8, 10) + '–' + dshort(b) : dshort(a) + ' – ' + dshort(b));
 const longDay = s => new Date(s + 'T12:00:00Z').toLocaleDateString('nl-NL', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' });
+const nlTime = iso => new Date(iso).toLocaleTimeString('nl-NL', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit' });
+function matchRow(m) {
+  const o = typeof m === 'string' ? { a: m.split(' – ')[0], b: m.split(' – ')[1] || '' } : m;
+  const sc = o.s ? o.s.split('-').map(Number) : null, w = sc ? (sc[0] > sc[1] ? 0 : 1) : -1;
+  const row = (nm, k) => h('div', { class: 'pl' + (w === k ? ' win' : w >= 0 ? ' lose' : '') }, h('span', {}, nm), sc && h('b', {}, String(sc[k])));
+  return h('div', { class: 'mrow' }, row(o.a, 0), row(o.b, 1));
+}
 function sessionsView(day, live) {
-  const nl = iso => new Date(iso).toLocaleTimeString('nl-NL', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit' });
-  const status = s => { const t = Date.parse(s.start), n = Date.now(); return n < t ? 'straks' : n < t + 4 * 3600e3 ? 'bezig of net afgelopen' : 'afgelopen'; };
-  return day.sessions.map(s => h('div', {}, h('h3', {}, s.name + ' · ' + nl(s.start) + (live ? ' · ' + status(s) : '')), s.matches.map(m => h('div', { class: 'match' }, m))));
+  const now = Date.now();
+  return day.sessions.map(s => {
+    const t = s.start ? Date.parse(s.start) : null, busy = live && t && now >= t && now < t + 4.5 * 3600e3 && s.matches.some(m => typeof m === 'object' && !m.s);
+    return h('div', { class: 'sess' }, h('h3', {}, s.name + (t ? ' · ' + nlTime(s.start) : ''), busy && h('span', { class: 'livetag' }, '● waarschijnlijk bezig')), s.matches.map(matchRow));
+  });
+}
+function dayBox(day, today, open) {
+  const done = day.sessions.reduce((n, s) => n + s.matches.filter(m => typeof m === 'object' && m.s).length, 0), total = day.sessions.reduce((n, s) => n + s.matches.length, 0);
+  const tag = day.date === today ? 'Vandaag' : done === total ? 'uitslagen' : done ? done + '/' + total + ' uitslagen' : '';
+  return h('details', { class: 'box dayd', open: open }, h('summary', {}, h('span', {}, h('b', {}, longDay(day.date)), h('small', {}, day.title)), tag && h('span', { class: 'pill' + (day.date === today ? ' on' : '') }, tag)),
+    sessionsView(day, day.date === today));
 }
 function renderInfo() {
   const root = $('infoRoot'); root.className = 'g-setup';
@@ -1445,22 +1466,21 @@ function renderInfo() {
   if (infoTab === 'today') {
     const day = SCHEMA.days.find(d => d.date === today);
     const range = SCHEMA.ranges.find(r => today >= r.from && today <= r.to);
-    const next = SCHEMA.days.filter(d => d.date > today).sort((a, b) => a.date < b.date ? -1 : 1)[0];
     const upcoming = SCHEMA.calendar.filter(c => c.to >= today).sort((a, b) => a.from < b.from ? -1 : 1);
     const nextEvent = upcoming.find(c => c.from > today);
-    parts.push(h('section', { class: 'box' }, h('h2', {}, 'Vandaag'),
-      day ? [h('p', { class: 'dim', style: 'margin:0' }, day.title + ' · tijden in Nederlandse tijd'), sessionsView(day, true)]
-        : range ? [h('p', { style: 'margin:0' }, h('b', {}, range.name)), h('p', { style: 'margin:0' }, range.note),
-            h('p', { class: 'dim', style: 'margin:0' }, 'De wedstrijden en tijden per speeldag worden vlak van tevoren bekendgemaakt. Via de knop hieronder zie je altijd het actuele programma.')]
-        : [h('p', { style: 'margin:0' }, 'Vandaag staat er geen groot PDC-toernooi op de kalender.'),
-           nextEvent && h('p', { class: 'dim', style: 'margin:0' }, 'Eerstvolgende: ' + nextEvent.name + ' (' + drange(nextEvent.from, nextEvent.to) + ', ' + nextEvent.place + ').')],
+    const dayList = SCHEMA.days.slice().sort((x, y) => x.date < y.date ? -1 : 1);
+    const upcomingDays = dayList.filter(d => d.date >= today), pastDays = dayList.filter(d => d.date < today).reverse();
+    parts.push(h('section', { class: 'box' }, h('h2', {}, 'Speelschema'),
+      day || upcomingDays.length ? h('p', { class: 'dim', style: 'margin:0' }, (day ? day.title : upcomingDays[0].title) + ' · tijden in Nederlandse tijd') : range ? [h('p', { style: 'margin:0' }, h('b', {}, range.name)), h('p', { style: 'margin:0' }, range.note)]
+        : [h('p', { style: 'margin:0' }, 'Vandaag staat er geen groot PDC-toernooi op de kalender.'), nextEvent && h('p', { class: 'dim', style: 'margin:0' }, 'Eerstvolgende: ' + nextEvent.name + ' (' + drange(nextEvent.from, nextEvent.to) + ', ' + nextEvent.place + ').')],
+      !day && range && h('p', { class: 'dim', style: 'margin:0' }, range.note),
+      SCHEMA.note && h('p', { class: 'dim', style: 'margin:0;font-size:.85rem' }, SCHEMA.note),
       h('div', { class: 'actions row2' },
-        h('a', { class: 'btn', href: SCHEMA.liveUrl, target: '_blank', rel: 'noopener' }, 'Actueel programma'),
-        h('a', { class: 'btn', href: SCHEMA.moreUrl, target: '_blank', rel: 'noopener' }, 'Alle speeldagen')),
-      h('p', { class: 'dim', style: 'margin:0;font-size:.82rem' }, 'Bron: ', h('a', { href: SCHEMA.sourceUrl, target: '_blank', rel: 'noopener' }, SCHEMA.source), ' · schema bijgewerkt op ' + longDay(SCHEMA.updated))));
-    if (next) parts.push(h('details', { class: 'box', open: next.date === new Date(Date.parse(today + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10) },
-      h('summary', {}, (next.date === new Date(Date.parse(today + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10) ? 'Morgen' : 'Straks') + ': ' + longDay(next.date)),
-      h('p', { class: 'dim', style: 'margin:0' }, next.title + ' · tijden in Nederlandse tijd'), sessionsView(next, false)));
+        h('a', { class: 'btn primary', href: SCHEMA.liveUrl2 || SCHEMA.liveUrl, target: '_blank', rel: 'noopener' }, '● Live score en statistieken'),
+        h('a', { class: 'btn', href: SCHEMA.liveUrl, target: '_blank', rel: 'noopener' }, 'Actueel programma')),
+      h('p', { class: 'dim', style: 'margin:0;font-size:.82rem' }, 'Uitslagen en schema komen van ', h('a', { href: SCHEMA.sourceUrl, target: '_blank', rel: 'noopener' }, SCHEMA.source), ' en worden bijgewerkt op ' + longDay(SCHEMA.updated) + '. Live scores en statistieken van lopende wedstrijden zie je via de knop hierboven.')));
+    upcomingDays.forEach((d, i) => parts.push(dayBox(d, today, d.date === today || (!day && i === 0))));
+    if (pastDays.length) parts.push(h('h2', { class: 'sechd' }, 'Eerdere speeldagen'), ...pastDays.map(d => dayBox(d, today, false)));
     parts.push(h('section', { class: 'box' }, h('h2', {}, 'Komende toernooien'),
       h('ul', { class: 'cal' }, upcoming.slice(0, 7).map(c => {
         const on = c.from <= today, d = dnum(c.from) - dnum(today);
@@ -1675,7 +1695,7 @@ const ACH = [
   ['firstWin', '🏆', 'Eerste zege', 'Win een potje.'], ['wins10', '🥇', 'Veteraan', 'Win 10 potjes.'], ['games10', '🎲', 'Vaste gast', 'Speel 10 potjes.'],
   ['out100', '🎯', 'Grote uitgooi', 'Gooi uit met 100 of meer.'], ['dbl40', '👑', 'Doublekoning', 'Raak minstens 40% van je doubles (min. 10 pogingen).'],
   ['avg60', '🚀', 'Gemiddeld 60', 'Haal 60 of meer gemiddeld in een potje.'], ['bull', '🔴', 'Bullseye!', 'Raak de bull in een potje.'],
-  ['nine', '🌟', 'Negendarter', 'Gooi een leg van 501 uit in 9 pijlen.'], ['bot', '🏅', 'Tegenstander verslagen', 'Versla Sanne of een sterkere tegenstander.'],
+  ['nine', '🌟', 'Negendarter', 'Gooi een leg van 501 uit in 9 pijlen.'], ['bot', '🏅', 'Tegenstander verslagen', 'Versla Bunting of een sterkere tegenstander.'],
   ['botTop', '🦾', 'Wereldtop verslagen', 'Versla de Wereldtop-bot.'], ['train1', '🏋️', 'Eerste training', 'Maak een training of uitdaging af.'],
   ['record', '📈', 'Nieuw record', 'Verbeter je record in een training.'], ['dailyWin', '✅', 'Uitdaging gehaald', 'Haal het doel van de dagelijkse uitdaging.'],
   ['daily3', '🔥', '3 dagen op rij', 'Doe 3 dagen achter elkaar de dagelijkse uitdaging.'], ['daily7', '🌋', '7 dagen op rij', 'Doe 7 dagen achter elkaar de dagelijkse uitdaging.'],
@@ -1962,7 +1982,7 @@ function progView() {
       const r = roster.find(x => x.name === n);
       return h('div', { class: 'chip', role: 'button', tabindex: '0', 'aria-pressed': String(n === progWho), onclick: () => { progWho = n; renderInfo(); } }, avatar(n, r ? colorOf(r) : 0), h('span', { class: 'cn' }, n));
     }))),
-    planCard(),
+    planCard(true),
     progWho ? weakSection(roster.find(r => r.name === progWho)) : weakSection(null),
     progWho ? gamesProgress(progWho) : null,
     coachProgress(),
@@ -2441,14 +2461,15 @@ function planTick(kind) {
   const p = store.get('dc.plan', null); if (!p || p.week !== weekStart()) return;
   const t = p.tasks.find(x => x.kind === kind); if (t) { t.done = (t.done || 0) + 1; store.set('dc.plan', p); }
 }
-function planCard() {
-  const p = planGet(), all = p.tasks.every(t => t.n >= t.target), today = streakInfo().today;
-  return h('section', { class: 'box' }, h('div', { class: 'row-b' }, h('h2', {}, '🗓️ Weekplan · ' + p.who), all && h('span', { class: 'pill on' }, 'Klaar! 🎉')),
+function planCard(open) {
+  const p = planGet(), all = p.tasks.every(t => t.n >= t.target), today = streakInfo().today, doneN = p.tasks.filter(t => t.n >= t.target).length;
+  return h('details', { class: 'box plan', open: !!open },
+    h('summary', {}, h('span', {}, h('b', {}, '🗓️ Weekplan · ' + p.who), h('small', {}, all ? 'Alles gehaald! 🎉' : 'Elke maandag een nieuw plan')), h('span', { class: 'pill' + (all ? ' on' : '') }, doneN + '/' + p.tasks.length)),
     h('ul', { class: 'plain' }, p.tasks.map(t => { const dn = t.n >= t.target;
-      return h('li', { class: 'weak' }, h('div', { class: 'row-b' }, h('b', {}, (dn ? '✅ ' : '') + t.label), h('span', { class: dn ? 'goed' : 'let', style: 'padding:2px 8px;border-radius:999px' }, Math.min(t.n, t.target) + '/' + t.target)),
+      return h('li', { class: 'ptask' }, h('div', { class: 'pt' }, h('span', {}, (dn ? '✅ ' : '') + t.label), h('small', {}, Math.min(t.n, t.target) + '/' + t.target)),
         h('div', { class: 'bar' }, h('i', { style: 'width:' + Math.round(Math.min(1, t.n / t.target) * 100) + '%' })),
-        !dn && t.kind !== 'match' && !(t.kind === 'daily' && today) && h('button', { type: 'button', onclick: () => startTrain(t.kind) }, 'Start')) })),
-    h('p', { class: 'dim', style: 'margin:0;font-size:.82rem' }, all ? 'Top gedaan! Maandag staat er een nieuw plan. Het volgt je zwakste doubles.' : 'Het plan past zich elke week aan op je zwakste doubles. Elke maandag een nieuw plan.'));
+        !dn && t.kind !== 'match' && !(t.kind === 'daily' && today) && h('button', { type: 'button', class: 'mini', onclick: () => startTrain(t.kind) }, 'Start')); })),
+    h('p', { class: 'dim', style: 'margin:0;font-size:.82rem' }, 'Het plan volgt je zwakste doubles.'));
 }
 function welcomeCard() {
   if (store.get('dc.seen', false)) return null;

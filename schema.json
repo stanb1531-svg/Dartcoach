@@ -1,10 +1,357 @@
 {
- "updated": "2026-12-18",
+ "updated": "2026-12-20",
  "source": "Sky Sports",
  "sourceUrl": "https://www.skysports.com/darts/news/13622245/world-darts-championship-2027-schedule-fixtures-results-and-order-of-play-from-alexandra-palace-as-luke-littler-defends-title",
  "liveUrl": "https://www.skysports.com/darts/schedule",
  "moreUrl": "https://www.live-darts.com/pdc-darts-news/pdc-world-championship/pdc-world-darts-championship-2026-27-schedule/",
  "days": [
+  {
+   "date": "2026-12-11",
+   "title": "WK Darts, ronde 1",
+   "sessions": [
+    {
+     "name": "Speeldag",
+     "start": null,
+     "matches": [
+      {
+       "a": "(32) Joe Cullen",
+       "b": "Tommy Morris",
+       "s": "3-1"
+      },
+      {
+       "a": "Max Hopp",
+       "b": "Greg Ritchie",
+       "s": "3-2"
+      },
+      {
+       "a": "(1) Luke Littler",
+       "b": "Christian Kist",
+       "s": "3-0"
+      },
+      {
+       "a": "Jeffrey de Graaf",
+       "b": "David Fidler",
+       "s": "3-0"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "date": "2026-12-12",
+   "title": "WK Darts, ronde 1",
+   "sessions": [
+    {
+     "name": "Middagsessie",
+     "start": "2026-12-12T12:30:00Z",
+     "matches": [
+      {
+       "a": "Scott Williams",
+       "b": "Jeffrey de Zwaan",
+       "s": "3-0"
+      },
+      {
+       "a": "Cameron Menzies",
+       "b": "Jack Drayton",
+       "s": "0-3"
+      },
+      {
+       "a": "Callan Rydz",
+       "b": "Kaya Baysal",
+       "s": "3-0"
+      },
+      {
+       "a": "(11) Wessel Nijman",
+       "b": "Jamai van den Herik",
+       "s": "3-2"
+      }
+     ]
+    },
+    {
+     "name": "Avondsessie",
+     "start": "2026-12-12T19:00:00Z",
+     "matches": [
+      {
+       "a": "Maik Kuivenhoven",
+       "b": "Adam Sevada",
+       "s": "3-2"
+      },
+      {
+       "a": "(26) Niels Zonneveld",
+       "b": "Gary Mawson",
+       "s": "3-0"
+      },
+      {
+       "a": "(8) James Wade",
+       "b": "Beau Greaves",
+       "s": "0-3"
+      },
+      {
+       "a": "Gabriel Clemens",
+       "b": "Mal Cuming",
+       "s": "3-2"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "date": "2026-12-13",
+   "title": "WK Darts, ronde 1",
+   "sessions": [
+    {
+     "name": "Middagsessie",
+     "start": "2026-12-13T12:30:00Z",
+     "matches": [
+      {
+       "a": "Ian White",
+       "b": "Kam Weng Cheng",
+       "s": "3-0"
+      },
+      {
+       "a": "Connor Scutt",
+       "b": "Carl Wilson",
+       "s": "3-1"
+      },
+      {
+       "a": "(28) Andrew Gilding",
+       "b": "Lok Yin Lee",
+       "s": "3-1"
+      },
+      {
+       "a": "(16) Chris Dobey",
+       "b": "Cor Dekker",
+       "s": "2-3"
+      }
+     ]
+    },
+    {
+     "name": "Avondsessie",
+     "start": "2026-12-13T19:00:00Z",
+     "matches": [
+      {
+       "a": "Madars Razma",
+       "b": "Paolo Nebrida",
+       "s": "1-3"
+      },
+      {
+       "a": "Lukas Wenig",
+       "b": "Vicky Pruim",
+       "s": "3-0"
+      },
+      {
+       "a": "(2) Gian van Veen",
+       "b": "Fred Krueger",
+       "s": "3-0"
+      },
+      {
+       "a": "(18) Gary Anderson",
+       "b": "Jurjen van der Velde",
+       "s": "3-0"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "date": "2026-12-14",
+   "title": "WK Darts, ronde 1",
+   "sessions": [
+    {
+     "name": "Speeldag",
+     "start": null,
+     "matches": [
+      {
+       "a": "Kim Huybrechts",
+       "b": "Haruki Muramatsu",
+       "s": "0-3"
+      },
+      {
+       "a": "(24) Rob Cross",
+       "b": "Derek Coulson",
+       "s": "3-0"
+      },
+      {
+       "a": "(7) Ross Smith",
+       "b": "Rusty-Jake Rodriguez",
+       "s": "3-1"
+      },
+      {
+       "a": "Michael Smith",
+       "b": "Brody Klinge",
+       "s": "3-0"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "date": "2026-12-15",
+   "title": "WK Darts, ronde 1",
+   "sessions": [
+    {
+     "name": "Speeldag",
+     "start": null,
+     "matches": [
+      {
+       "a": "Justin Hood",
+       "b": "Daniel Larsson",
+       "s": "3-1"
+      },
+      {
+       "a": "(31) Daryl Gurney",
+       "b": "Andras Borbely",
+       "s": "3-0"
+      },
+      {
+       "a": "Alan Soutar",
+       "b": "Alexander Merkx",
+       "s": "3-0"
+      },
+      {
+       "a": "(14) Ryan Searle",
+       "b": "Tom Sykes",
+       "s": "3-2"
+      },
+      {
+       "a": "Cristo Reyes",
+       "b": "Archie Self",
+       "s": "1-3"
+      },
+      {
+       "a": "James Hurrell",
+       "b": "Charlie Manby",
+       "s": "2-3"
+      },
+      {
+       "a": "(5) Jonny Clayton",
+       "b": "Joe Hunt",
+       "s": "2-3"
+      },
+      {
+       "a": "(22) Damon Heta",
+       "b": "Anton Ostlund"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "date": "2026-12-16",
+   "title": "WK Darts, ronde 1",
+   "sessions": [
+    {
+     "name": "Middagsessie",
+     "start": "2026-12-16T12:30:00Z",
+     "matches": [
+      {
+       "a": "Sebastian Bialecki",
+       "b": "Christian Perez",
+       "s": "1-3"
+      },
+      {
+       "a": "Rob Owen",
+       "b": "David Cameron",
+       "s": "3-0"
+      },
+      {
+       "a": "(17) Kevin Doets",
+       "b": "Dawid Herberg",
+       "s": "3-0"
+      },
+      {
+       "a": "(13) Josh Rock",
+       "b": "Adam Gawlas",
+       "s": "1-3"
+      }
+     ]
+    },
+    {
+     "name": "Avondsessie",
+     "start": "2026-12-16T19:00:00Z",
+     "matches": [
+      {
+       "a": "Karel Sedlacek",
+       "b": "David Munyua",
+       "s": "3-0"
+      },
+      {
+       "a": "Raymond van Barneveld",
+       "b": "Gemma Hayter",
+       "s": "3-1"
+      },
+      {
+       "a": "(4) Luke Humphries",
+       "b": "Owen Bates",
+       "s": "3-0"
+      },
+      {
+       "a": "(30) Niko Springer",
+       "b": "Tom Bissell",
+       "s": "3-2"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "date": "2026-12-17",
+   "title": "WK Darts, ronde 1",
+   "sessions": [
+    {
+     "name": "Middagsessie",
+     "start": "2026-12-17T12:30:00Z",
+     "matches": [
+      {
+       "a": "Mensur Suljovic",
+       "b": "Stef Kosters",
+       "s": "3-0"
+      },
+      {
+       "a": "Ritchie Edhouse",
+       "b": "Darius Labanauskas",
+       "s": "3-1"
+      },
+      {
+       "a": "(23) Dirk van Duijvenbode",
+       "b": "Rudie van Staden",
+       "s": "3-1"
+      },
+      {
+       "a": "(10) Stephen Bunting",
+       "b": "Motomu Sakai",
+       "s": "3-0"
+      }
+     ]
+    },
+    {
+     "name": "Avondsessie",
+     "start": "2026-12-17T19:00:00Z",
+     "matches": [
+      {
+       "a": "Bradley Brooks",
+       "b": "Paul Krohne",
+       "s": "3-2"
+      },
+      {
+       "a": "(20) Jermaine Wattimena",
+       "b": "Jesus Salate",
+       "s": "3-0"
+      },
+      {
+       "a": "(3) Gerwyn Price",
+       "b": "Raymond Smith",
+       "s": "2-3"
+      },
+      {
+       "a": "Ricky Evans",
+       "b": "Darryl Pilgrim",
+       "s": "3-0"
+      }
+     ]
+    }
+   ]
+  },
   {
    "date": "2026-12-18",
    "title": "WK Darts, ronde 1",
@@ -13,20 +360,52 @@
      "name": "Middagsessie",
      "start": "2026-12-18T12:30:00Z",
      "matches": [
-      "Brendan Dolan – Ryuta Arihara",
-      "(27) Ryan Joyce – Leon Weber",
-      "Peter Wright – Henry Coates",
-      "(12) Martin Schindler – Mario Vandenbogaerde"
+      {
+       "a": "Brendan Dolan",
+       "b": "Ryuta Arihara",
+       "s": "2-3"
+      },
+      {
+       "a": "(27) Ryan Joyce",
+       "b": "Leon Weber",
+       "s": "3-2"
+      },
+      {
+       "a": "Peter Wright",
+       "b": "Henry Coates",
+       "s": "1-3"
+      },
+      {
+       "a": "(12) Martin Schindler",
+       "b": "Mario Vandenbogaerde",
+       "s": "3-1"
+      }
      ]
     },
     {
      "name": "Avondsessie",
      "start": "2026-12-18T19:00:00Z",
      "matches": [
-      "Mickey Mansell – Cam Crabtree",
-      "Keane Barry – Fallon Sherrock",
-      "(6) Michael van Gerwen – Jose Marques",
-      "(29) William O’Connor – Lihao Wen"
+      {
+       "a": "Mickey Mansell",
+       "b": "Cam Crabtree",
+       "s": "0-3"
+      },
+      {
+       "a": "Keane Barry",
+       "b": "Fallon Sherrock",
+       "s": "3-1"
+      },
+      {
+       "a": "(6) Michael van Gerwen",
+       "b": "Jose Marques",
+       "s": "3-0"
+      },
+      {
+       "a": "(29) William O’Connor",
+       "b": "Lihao Wen",
+       "s": "3-0"
+      }
      ]
     }
    ]
@@ -39,20 +418,150 @@
      "name": "Middagsessie",
      "start": "2026-12-19T12:30:00Z",
      "matches": [
-      "Richard Veenstra – Man Lok Leung",
-      "David Chisnall – Lisa Ashton",
-      "(21) Krzysztof Ratajski – Jim Long",
-      "(15) Danny Noppert – Brayden Hall"
+      {
+       "a": "Richard Veenstra",
+       "b": "Man Lok Leung",
+       "s": "0-3"
+      },
+      {
+       "a": "David Chisnall",
+       "b": "Lisa Ashton",
+       "s": "3-0"
+      },
+      {
+       "a": "(21) Krzysztof Ratajski",
+       "b": "Jim Long",
+       "s": "3-0"
+      },
+      {
+       "a": "(15) Danny Noppert",
+       "b": "Brayden Hall",
+       "s": "3-2"
+      }
      ]
     },
     {
      "name": "Avondsessie",
      "start": "2026-12-19T19:00:00Z",
      "matches": [
-      "Mike De Decker – Nitin Kumar",
-      "Ricardo Pietreczko – Daniel Klose",
-      "(9) Nathan Aspinall – Jimmy van Schie",
-      "(19) Luke Woodhouse – Ben Robb"
+      {
+       "a": "Mike De Decker",
+       "b": "Nitin Kumar",
+       "s": "2-3"
+      },
+      {
+       "a": "Ricardo Pietreczko",
+       "b": "Daniel Klose",
+       "s": "3-0"
+      },
+      {
+       "a": "(9) Nathan Aspinall",
+       "b": "Jimmy van Schie"
+      },
+      {
+       "a": "(19) Luke Woodhouse",
+       "b": "Ben Robb"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "date": "2026-12-20",
+   "title": "WK Darts, ronde 2",
+   "sessions": [
+    {
+     "name": "Middagsessie",
+     "start": "2026-12-20T12:30:00Z",
+     "matches": [
+      {
+       "a": "Cor Dekker",
+       "b": "Ian White"
+      },
+      {
+       "a": "Andrew Gilding",
+       "b": "Haruki Muramatsu"
+      },
+      {
+       "a": "Jack Drayton",
+       "b": "Jeffrey de Graaf"
+      },
+      {
+       "a": "(32) Joe Cullen",
+       "b": "Scott Williams"
+      }
+     ]
+    },
+    {
+     "name": "Avondsessie",
+     "start": "2026-12-20T19:00:00Z",
+     "matches": [
+      {
+       "a": "(17) Kevin Doets",
+       "b": "Connor Scutt"
+      },
+      {
+       "a": "Beau Greaves",
+       "b": "Gabriel Clemens"
+      },
+      {
+       "a": "(1) Luke Littler",
+       "b": "Maik Kuivenhoven"
+      },
+      {
+       "a": "Jermaine Wattimena",
+       "b": "Ricky Evans"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "date": "2026-12-21",
+   "title": "WK Darts, ronde 2",
+   "sessions": [
+    {
+     "name": "Middagsessie",
+     "start": "2026-12-21T12:30:00Z",
+     "matches": [
+      {
+       "a": "William O’Connor",
+       "b": "Ritchie Edhouse"
+      },
+      {
+       "a": "Krzysztof Ratajski",
+       "b": "Christian Perez"
+      },
+      {
+       "a": "Adam Gawlas",
+       "b": "Charlie Manby"
+      },
+      {
+       "a": "Rob Cross",
+       "b": "Ricardo Pietreczko"
+      }
+     ]
+    },
+    {
+     "name": "Avondsessie",
+     "start": "2026-12-21T19:00:00Z",
+     "matches": [
+      {
+       "a": "Martin Schindler",
+       "b": "Karel Sedlacek"
+      },
+      {
+       "a": "Joe Hunt",
+       "b": "Archie Self"
+      },
+      {
+       "a": "Luke Humphries",
+       "b": "Bradley Brooks"
+      },
+      {
+       "a": "Nathan Aspinall / Jimmy van Schie",
+       "b": "Callan Rydz"
+      }
      ]
     }
    ]
@@ -165,5 +674,7 @@
   }
  ],
  "calendarSource": "William Hill (PDC-kalender 2027)",
- "calendarUrl": "https://news.williamhill.com/darts/pdc-darts-calendar-2027/"
+ "calendarUrl": "https://news.williamhill.com/darts/pdc-darts-calendar-2027/",
+ "liveUrl2": "https://www.flashscore.nl/darts/",
+ "note": "Uitslagen tot en met zaterdagavond 19 december. Sessies vanaf ronde 2 beginnen om 12:30 en 19:00 Britse tijd. Op 22 en 23 december volgt de rest van ronde 2."
 }
