@@ -153,6 +153,17 @@ a{color:var(--accent-d)}
 .sheet h2{font-size:1.25rem}
 .sheet p{margin:0;color:var(--dim)}
 .toast{pointer-events:none;position:absolute;left:50%;top:56px;transform:translateX(-50%);background:#0b2f73ee;color:#fff;border-radius:999px;padding:8px 16px;z-index:30;font-size:.95rem;font-weight:600;max-width:90%;text-align:center}
+/* --- finishing touch --- */
+body{overscroll-behavior:none}
+button,.chip,[role=button]{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+:focus-visible{outline:3px solid #f2b705;outline-offset:2px;border-radius:10px}
+.g-cards{align-content:center}
+.pc .rem{font-size:clamp(2.6rem,13vw,3.9rem)}
+.pc{padding:12px 14px}
+.pc .nm{font-size:1.05rem}
+.pc .ls span{font-size:.85rem}
+@media (max-height:700px){.pc .st ~ .st{display:none}.pc .rem{font-size:2.3rem}.pc{padding:8px 10px}.g-cards{align-content:start}}
+@media (min-width:700px) and (orientation:portrait){.g-play{max-width:640px;margin-inline:auto;width:100%}.g-setup,#friendsRoot,#infoRoot{max-width:720px;margin-inline:auto}}
 @media (orientation:landscape){
  .nav button{flex-direction:row;justify-content:center;gap:8px;min-height:38px}
  .g-play{grid-template-columns:minmax(0,1fr) minmax(300px,380px);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"top top" "cards input"}
@@ -243,6 +254,8 @@ li.tm .who{display:flex;gap:6px;align-items:center}
 #infoRoot .seg{display:flex;flex-wrap:wrap}#infoRoot .seg button{flex:1 1 auto;padding-inline:8px;min-width:0}
 #friendsRoot .seg{display:flex;flex-wrap:wrap}#friendsRoot .seg button{flex:1 1 28%;padding-inline:6px;min-width:0}
 #friendsRoot .dim{line-height:1.35}
+.fb textarea{width:100%;min-height:90px;border-radius:14px;border:1px solid var(--line);padding:10px;font:inherit;background:#fff;color:var(--ink,#171a21)}
+.faces{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.faces button{font-size:1.6rem;padding:6px 0}.faces button[aria-pressed=true]{background:#fff3c4;border-color:#f2b705}
 li.lb{display:grid;grid-template-columns:28px auto 1fr auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:8px 10px;background:#fff;cursor:pointer}
 li.lb.me{border-color:var(--gold);background:#fff8e1}li.lb.open{box-shadow:0 0 0 2px var(--accent)}
 li.lb .rk{font-weight:800;color:var(--dim);text-align:center}li.lb .cn{display:grid;min-width:0}li.lb .cn small{color:var(--dim)}li.lb b{font-size:1.15rem;color:var(--accent-d)}
@@ -997,7 +1010,7 @@ function renderSetup() {
       h('ul', { class: 'hist' }, hist.slice(0, 6).map(m => h('li', {}, h('b', {}, m.w + ' wint'), h('span', {}, m.fmt + ' · ' + m.players.map(p => p.n + ' ' + fmtAvg(p.avg)).join(' · ')),
         h('small', {}, new Date(m.t).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }))))))
   ].filter(Boolean);
-  root.replaceChildren(...[heroEl, dailyCard(), tourBanner(), modeSwitch(), ...(setup.mode === 'train' ? trainParts() : setup.mode === 'online' ? onlineParts() : setup.mode === 'tour' ? tourParts(matchParts[0], matchParts[2]) : matchParts)].filter(Boolean));
+  root.replaceChildren(...[heroEl, welcomeCard(), dailyCard(), planCard(), tourBanner(), modeSwitch(), ...(setup.mode === 'train' ? trainParts() : setup.mode === 'online' ? onlineParts() : setup.mode === 'tour' ? tourParts(matchParts[0], matchParts[2]) : matchParts), feedbackBox()].filter(Boolean));
   if (focusName) { focusName = false; input.focus(); }
 }
 function buildGame(cfg, plist) {
@@ -1607,6 +1620,7 @@ function finishTrain(c) {
     newRec = r.best != null && score > r.best; r.best = r.best == null ? score : Math.max(r.best, score); r.plays++; r.hist = [...r.hist, score].slice(-10);
     rec[TR.kind] = r; store.set('dc.rec', rec); if (newRec) ids.push('record');
   }
+  planTick(TR.kind);
   const fresh = award(who, ids);
   TR.done = { score, newRec, ok, fresh, who }; saveAll(); render();
   if (newRec || ok) confetti(120); showAch(fresh);
@@ -1930,6 +1944,7 @@ function progView() {
       const r = roster.find(x => x.name === n);
       return h('div', { class: 'chip', role: 'button', tabindex: '0', 'aria-pressed': String(n === progWho), onclick: () => { progWho = n; renderInfo(); } }, avatar(n, r ? colorOf(r) : 0), h('span', { class: 'cn' }, n));
     }))),
+    planCard(),
     progWho ? weakSection(roster.find(r => r.name === progWho)) : weakSection(null),
     progWho ? gamesProgress(progWho) : null,
     coachProgress(),
@@ -2212,6 +2227,59 @@ function renderFriends() {
 }
 setInterval(() => { if ($('friendsView') && !$('friendsView').hidden && !document.hidden) { pubProfile(); syncFriends(); } }, 60000);
 if (ME) setTimeout(() => { pubProfile(true); syncFriends(); pollInbox(); }, 1500);
+
+// ---------- weekplan, welkom en feedback ----------
+const FB_URL = NT + 'dartcoach-fb-f4rdd5n9wc6dz8';
+const weekStart = () => { const d = amsDate(), dow = (new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7; return addDays(d, -dow); };
+const planWho = () => (ME && ME.name) || meName();
+function genPlan(who) {
+  const r = roster.find(x => x.name.toLowerCase() === who.toLowerCase());
+  const e = Object.entries((r && r.dbl) || {}).map(([k, v]) => ({ k, a: v.a, p: v.h / v.a })).filter(x => x.a >= 5).sort((a, b) => a.p - b.p || b.a - a.a).slice(0, 2);
+  const tasks = [];
+  e.forEach(x => tasks.push({ id: 'f' + x.k, kind: 'focus:' + x.k, label: 'Oefen ' + (x.k === 'Bull' ? 'de bull' : 'D' + x.k) + ' (15 pijlen)', target: 2, done: 0 }));
+  if (!e.length) tasks.push({ id: 't20', kind: 't20', label: 'T20-uitdaging', target: 1, done: 0 }, { id: 'dbl', kind: 'doubles', label: 'Doubles-ronde', target: 1, done: 0 });
+  tasks.push({ id: 'daily', kind: 'daily', label: 'Dagelijkse uitdaging', target: 4, done: 0 }, { id: 'games', kind: 'match', label: 'Speel potjes', target: 3, done: 0 });
+  return { week: weekStart(), who, tasks };
+}
+function planGet() {
+  const who = planWho(); let p = store.get('dc.plan', null);
+  if (!p || p.week !== weekStart() || p.who !== who) { p = genPlan(who); store.set('dc.plan', p); }
+  const ws = weekStart(), days = dailyData().days, wsMs = Date.parse(ws + 'T00:00:00+01:00') - 36e5;
+  const dailyN = Object.keys(days).filter(d => d >= ws && days[d]).length, gamesN = store.get('dc.prog', []).filter(g => g.t >= wsMs && g.pl.some(x => x.n.toLowerCase() === who.toLowerCase())).length;
+  return { ...p, tasks: p.tasks.map(t => ({ ...t, n: t.id === 'daily' ? dailyN : t.id === 'games' ? gamesN : t.done || 0 })) };
+}
+function planTick(kind) {
+  const p = store.get('dc.plan', null); if (!p || p.week !== weekStart()) return;
+  const t = p.tasks.find(x => x.kind === kind); if (t) { t.done = (t.done || 0) + 1; store.set('dc.plan', p); }
+}
+function planCard() {
+  const p = planGet(), all = p.tasks.every(t => t.n >= t.target), today = streakInfo().today;
+  return h('section', { class: 'box' }, h('div', { class: 'row-b' }, h('h2', {}, '🗓️ Weekplan · ' + p.who), all && h('span', { class: 'pill on' }, 'Klaar! 🎉')),
+    h('ul', { class: 'plain' }, p.tasks.map(t => { const dn = t.n >= t.target;
+      return h('li', { class: 'weak' }, h('div', { class: 'row-b' }, h('b', {}, (dn ? '✅ ' : '') + t.label), h('span', { class: dn ? 'goed' : 'let', style: 'padding:2px 8px;border-radius:999px' }, Math.min(t.n, t.target) + '/' + t.target)),
+        h('div', { class: 'bar' }, h('i', { style: 'width:' + Math.round(Math.min(1, t.n / t.target) * 100) + '%' })),
+        !dn && t.kind !== 'match' && !(t.kind === 'daily' && today) && h('button', { type: 'button', onclick: () => startTrain(t.kind) }, 'Start')) })),
+    h('p', { class: 'dim', style: 'margin:0;font-size:.82rem' }, all ? 'Top gedaan! Maandag staat er een nieuw plan. Het volgt je zwakste doubles.' : 'Het plan past zich elke week aan op je zwakste doubles. Elke maandag een nieuw plan.'));
+}
+function welcomeCard() {
+  if (store.get('dc.seen', false)) return null;
+  return h('section', { class: 'box daily' }, h('h2', {}, 'Welkom bij Dartcoach 👋'),
+    h('ul', { class: 'plain' }, [['🎯', 'Spel', 'Scoor je potje, ook tegen een bot of met vrienden online.'], ['📷', 'Analyse', 'Zet je telefoon opzij van je werparm. De camera analyseert je worp.'], ['👥', 'Vrienden', 'Deel je code en vergelijk jullie statistieken in een ranglijst.']]
+      .map(([i, a, b]) => h('li', { style: 'display:grid;grid-template-columns:34px 1fr;gap:8px' }, h('span', { style: 'font-size:1.5rem' }, i), h('span', {}, h('b', {}, a), h('br'), h('small', { class: 'dim' }, b))))),
+    h('button', { type: 'button', class: 'primary', onclick: () => { store.set('dc.seen', true); render(); } }, 'Aan de slag'));
+}
+let fbLast = 0;
+function feedbackBox() {
+  let rating = 0; const ta = h('textarea', { placeholder: 'Wat vind je goed? Wat mis je of kan beter?', maxlength: '600' });
+  const faces = ['😞', '🙁', '😐', '🙂', '😍'].map((f, i) => h('button', { type: 'button', 'aria-pressed': 'false', onclick: e => { rating = i + 1; faces.forEach((b, j) => b.setAttribute('aria-pressed', String(j === i))); } }, f));
+  return h('section', { class: 'box fb' }, h('h2', {}, '💬 Jouw mening telt'), h('p', { class: 'dim', style: 'margin:0;font-size:.85rem' }, 'Help ons de beste darts-app te maken. Je bericht is anoniem, tenzij je je naam erin zet.'),
+    h('div', { class: 'faces' }, faces), ta,
+    h('button', { type: 'button', class: 'primary', onclick: async () => {
+      const msg = ta.value.trim(); if (!msg && !rating) return toast('Schrijf iets of kies een smiley');
+      if (Date.now() - fbLast < 20000) return toast('Even wachten voor je nog een bericht stuurt'); fbLast = Date.now();
+      try { const r = await fetch(FB_URL, { method: 'POST', body: JSON.stringify({ rating, msg, v: 12, who: ME ? ME.name : null }) }); if (!r.ok) throw 0; ta.value = ''; toast('Bedankt voor je feedback! 🙏'); }
+      catch { fbLast = 0; toast('Versturen mislukt. Probeer het later opnieuw'); } } }, 'Versturen'));
+}
 
 // ---------- tabbladen onderin ----------
 const VIEWS = ['coachView', 'gameView', 'infoView', 'friendsView'];

@@ -3,7 +3,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   const vast = url.hostname === 'cdn.jsdelivr.net' || url.hostname === 'storage.googleapis.com';
   if (e.request.method !== 'GET' || (!vast && url.origin !== location.origin)) return;
-  e.respondWith(caches.open('dartcoach-12').then(async cache => {
+  e.respondWith(caches.open('dartcoach-14').then(async cache => {
     const saved = await cache.match(e.request);
     if (vast && saved) return saved;
     try {
