@@ -157,7 +157,9 @@ a{color:var(--accent-d)}
 body{overscroll-behavior:none}
 button,.chip,[role=button]{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 :focus-visible{outline:3px solid #f2b705;outline-offset:2px;border-radius:10px}
-.g-cards{align-content:center}
+.g-cards{align-content:start}
+@supports (align-content:safe center){.g-cards{align-content:safe center}}
+.g-cards.many3 .pc .st ~ .st{display:none}.g-cards.many3 .pc .rem{font-size:2.4rem}.g-cards.many3 .pc{padding:8px 12px}
 .pc .rem{font-size:clamp(2.6rem,13vw,3.9rem)}
 .pc{padding:12px 14px}
 .pc .nm{font-size:1.05rem}
@@ -253,6 +255,13 @@ li.tm .who{display:flex;gap:6px;align-items:center}
 
 #infoRoot .seg{display:flex;flex-wrap:wrap}#infoRoot .seg button{flex:1 1 auto;padding-inline:8px;min-width:0}
 #friendsRoot .seg{display:flex;flex-wrap:wrap}#friendsRoot .seg button{flex:1 1 28%;padding-inline:6px;min-width:0}
+.seg.five{display:grid;grid-template-columns:repeat(6,1fr)}.seg.five button:nth-child(-n+3){grid-column:span 2}.seg.five button:nth-child(n+4){grid-column:span 3}.seg.five button{padding-inline:4px;min-width:0}
+.g-cards.mg{display:block;overflow:auto}
+.mgt{width:100%;border-collapse:collapse;text-align:center;background:#fff;border-radius:14px;overflow:hidden}.mgt th,.mgt td{padding:5px 4px;border-bottom:1px solid #e3e8f4;font-size:1.05rem}.mgt th{font-weight:800;color:#33406a}.mgt td{font-size:1.35rem;font-weight:900;color:#1b3a8a}.mgt .cur{background:#e4efff}.mgt td.shut{color:#1d8a4b}.mgt tr.pts td{font-size:1.25rem}
+.mgl .mgb{text-align:center;font-weight:900;font-size:1.6rem;padding:8px;border-radius:16px;background:#fff8e1;border:2px solid #f2b705;margin-bottom:8px}
+.mgl .row{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 12px;border-radius:16px;background:#fff;border:2px solid transparent;margin-bottom:6px}.mgl .row.cur{border-color:#1d8a4b;background:linear-gradient(#fff,#e4efff)}.mgl .row.out{opacity:.5}
+.mgl .who{display:grid;min-width:0}.mgl .who small{color:#5b6788}.mgl .big{font-size:2rem;font-weight:900;color:#1b3a8a}
+.mg-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.mgc{display:grid;gap:2px;justify-items:center;padding:10px 4px;text-align:center}.mgc .ic{font-size:1.6rem}.mgc b{font-size:.9rem}.mgc small{font-size:.72rem;color:#5b6788}.mgc.on{border-color:#1d8a4b;background:#e8f6ee;box-shadow:0 0 0 2px #1d8a4b}
 #friendsRoot .dim{line-height:1.35}
 .fb textarea{width:100%;min-height:90px;border-radius:14px;border:1px solid var(--line);padding:10px;font:inherit;background:#fff;color:var(--ink,#171a21)}
 .faces{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.faces button{font-size:1.6rem;padding:6px 0}.faces button[aria-pressed=true]{background:#fff3c4;border-color:#f2b705}
@@ -342,7 +351,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 async function loadModel() {
   if (landmarker) return;
   $('hint').hidden = true;
-  say('Bewegingsherkenning laden (eerste keer duurt even)…');
+  say('Even de camera klaarzetten, de eerste keer duurt een momentje…');
   const { PoseLandmarker, FilesetResolver } = await import(VERSION + '/vision_bundle.mjs');
   const files = await FilesetResolver.forVisionTasks(VERSION + '/wasm');
   const make = delegate => PoseLandmarker.createFromOptions(files, {
@@ -369,9 +378,9 @@ async function startCamera() {
     stream = s; video.srcObject = s; await video.play();
     await loadModel();
     if (run !== running) return;
-    say('Klaar. Gooi maar!');
+    say('Klaar! Gooi maar.');
     loop(run, false);
-  } catch (e) { if (run === running) { camLive = false; setStartBtn(); } say('Starten lukt niet: ' + e.message); }
+  } catch (e) { if (run === running) { camLive = false; setStartBtn(); } say('De camera wil niet starten: ' + e.message); }
 }
 
 async function startFile(file) {
@@ -382,9 +391,9 @@ async function startFile(file) {
     fileUrl = URL.createObjectURL(file); video.src = fileUrl; video.playbackRate = 0.5;
     video.onended = () => { if (run === running) { finishPending(); say(throwsList.length ? 'Video klaar.' : 'Geen worp herkend. Film van opzij met de hele werparm in beeld.'); } };
     await video.play();
-    say('Video analyseren…');
+    say('Even je video bekijken…');
     loop(run, true);
-  } catch (e) { say('Deze video lukt niet: ' + e.message); }
+  } catch (e) { say('Deze video kan ik niet openen: ' + e.message); }
 }
 
 function loop(run, isFile) {
@@ -394,7 +403,7 @@ function loop(run, isFile) {
     if (video.readyState >= 2 && video.currentTime !== lastVideoTime) {
       lastVideoTime = video.currentTime;
       try { processFrame(isFile ? video.currentTime : performance.now() / 1000); }
-      catch (e) { say('Fout bij analyseren: ' + e.message); return; }
+      catch (e) { say('Er ging iets mis: ' + e.message); return; }
     }
     requestAnimationFrame(step);
   };
@@ -453,7 +462,7 @@ function detectThrow() {
 function finishPending() {
   if (!pending) return;
   const trigger = pending.t; pending = null;
-  const skip = why => say('Beweging genegeerd: ' + why + '.');
+  const skip = why => say('Die beweging telde ik niet mee: ' + why + '.');
   const list = buffer.filter(s => s.t >= trigger - 1.6 && s.t <= trigger + 0.7);
   const valid = list.map((s, i) => ({ ...s, i })).filter(s => s.pose);
   const before = valid.filter(s => s.t <= trigger && s.t >= trigger - 1.0);
@@ -526,7 +535,7 @@ function finishPending() {
   if (throwsList.length > 5) throwsList.at(-6).frames = null; // beelden kosten veel geheugen
   beep(); show(result); history();
   window.dispatchEvent(new CustomEvent('dc:throw', { detail: { levels: Object.fromEntries(JUDGES.map(j => [j.id, j.lv(result.metrics)]).filter(x => x[1])) } }));
-  say('Worp ' + result.nr + ' geanalyseerd. Gooi gerust door.');
+  say([`Mooi, worp ${result.nr} staat erin.`, `Worp ${result.nr} gezien. Gooi lekker door!`, `Worp ${result.nr} is binnen.`][result.nr % 3]);
 }
 
 const rate = (v, good, ok) => v <= good ? 'goed' : v <= ok ? 'let' : 'werk';
@@ -839,8 +848,8 @@ setup.legs = Math.min(15, Math.max(1, +setup.legs || 1)); setup.sets = Math.min(
 let G = store.get('dc.game', null);
 if (G && G.v !== 2) G = null;
 let mult = 1, undo = [], focusName = false, statsOpen = false;
-let TR = store.get('dc.tr', null), TOUR = store.get('dc.tour', null);
-const saveAll = () => { store.set('dc.roster', roster); store.set('dc.setup', setup); store.set('dc.game', G); store.set('dc.tr', TR); store.set('dc.tour', TOUR); };
+let TR = store.get('dc.tr', null), TOUR = store.get('dc.tour', null), MG = store.get('dc.mg', null);
+const saveAll = () => { store.set('dc.roster', roster); store.set('dc.setup', setup); store.set('dc.game', G); store.set('dc.tr', TR); store.set('dc.tour', TOUR); store.set('dc.mg', MG); };
 const byId = id => roster.find(r => r.id === id);
 setup.sel = setup.sel.filter(byId);
 const dbl = () => G.out === 'double';
@@ -978,7 +987,7 @@ function renderSetup() {
         ? h('div', { class: 'opt' }, h('label', {}, 'Bestaande darters (tik om te kiezen, de nummers geven de volgorde aan)'), h('div', { class: 'chips' }, chips))
         : h('p', { class: 'dim', style: 'margin:0' }, 'Voeg hierboven je eigen naam en die van je tegenstanders toe. Ze worden bewaard voor een volgende keer.')),
     h('section', { class: 'box' },
-      h('h2', {}, '🤖 Tegen een bot?'),
+      h('h2', {}, '🎯 Tegen wie speel je?'),
       h('div', { class: 'presets' }, BOTS.map((b, i) =>
         h('button', { type: 'button', 'aria-pressed': String(setup.bot === i),
           onclick: () => {
@@ -986,8 +995,8 @@ function renderSetup() {
             else if (setup.bot == null && setup.sel.length >= 8) return toast('Maximaal 8 spelers per spel');
             else setup.bot = i;
             saveAll(); render();
-          } }, h('b', {}, b.n), h('small', {}, 'gem. ' + b.avg)))),
-      h('p', { class: 'dim', style: 'margin:0' }, setup.bot == null ? 'Tik op een niveau om de bot mee te laten doen. Tik nog een keer om hem weg te halen.' : 'Bot ' + BOTS[setup.bot].n + ' doet mee.' + (setup.sel.length ? '' : ' Kies hierboven minstens één speler.'))),
+          } }, h('b', {}, b.h), h('small', {}, b.n + ' · ' + b.avg)))),
+      h('p', { class: 'dim', style: 'margin:0' }, setup.bot == null ? 'Kies een tegenstander om tegen te spelen. Tik nog een keer om hem weg te halen.' : BOTS[setup.bot].h + ' (' + BOTS[setup.bot].n.toLowerCase() + ') doet mee.' + (setup.sel.length ? '' : ' Kies hierboven minstens één speler.'))),
     h('section', { class: 'box' },
       h('h2', {}, 'Spelregels'),
       h('div', { class: 'opt' }, h('label', {}, 'Snel kiezen'), h('div', { class: 'presets' }, PRESETS.map(([t, sub, v]) =>
@@ -1010,7 +1019,7 @@ function renderSetup() {
       h('ul', { class: 'hist' }, hist.slice(0, 6).map(m => h('li', {}, h('b', {}, m.w + ' wint'), h('span', {}, m.fmt + ' · ' + m.players.map(p => p.n + ' ' + fmtAvg(p.avg)).join(' · ')),
         h('small', {}, new Date(m.t).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }))))))
   ].filter(Boolean);
-  root.replaceChildren(...[heroEl, welcomeCard(), dailyCard(), planCard(), tourBanner(), modeSwitch(), ...(setup.mode === 'train' ? trainParts() : setup.mode === 'online' ? onlineParts() : setup.mode === 'tour' ? tourParts(matchParts[0], matchParts[2]) : matchParts), feedbackBox()].filter(Boolean));
+  root.replaceChildren(...[heroEl, welcomeCard(), dailyCard(), planCard(), tourBanner(), modeSwitch(), ...(setup.mode === 'train' ? trainParts() : setup.mode === 'online' ? onlineParts() : setup.mode === 'mini' ? miniParts(matchParts[0]) : setup.mode === 'tour' ? tourParts(matchParts[0], matchParts[2]) : matchParts), feedbackBox()].filter(Boolean));
   if (focusName) { focusName = false; input.focus(); }
 }
 function buildGame(cfg, plist) {
@@ -1021,7 +1030,7 @@ function buildGame(cfg, plist) {
 function startGame() {
   const ps = setup.sel.map(byId).filter(Boolean);
   if (!ps.length) return;
-  const bots = setup.bot != null ? [{ id: 'bot' + setup.bot, bt: setup.bot + 1, name: 'Bot ' + BOTS[setup.bot].n, c: 7 }] : [];
+  const bots = setup.bot != null ? [{ id: 'bot' + setup.bot, bt: setup.bot + 1, name: BOTS[setup.bot].h, c: 7 }] : [];
   G = buildGame(setup, ps.map(r => ({ id: r.id, name: r.name, c: colorOf(r) })).concat(bots));
   undo = []; mult = 1; statsOpen = false; saveAll(); render();
 }
@@ -1030,12 +1039,12 @@ function startGame() {
 // ---------- dartbot ----------
 const BOARD = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
 const BOTS = [
-  { n: 'Beginner', avg: '±25', t: .03, d: .06, b: .04 },
-  { n: 'Amateur', avg: '±40', t: .10, d: .13, b: .10 },
-  { n: 'Clubspeler', avg: '±55', t: .20, d: .22, b: .20 },
-  { n: 'Gevorderd', avg: '±70', t: .30, d: .32, b: .30 },
-  { n: 'Profspeler', avg: '±90', t: .44, d: .44, b: .40 },
-  { n: 'Wereldtop', avg: '±110', t: .58, d: .55, b: .50 }];
+  { h: 'Kees', n: 'Beginner', avg: '±25', t: .03, d: .06, b: .04 },
+  { h: 'Mieke', n: 'Amateur', avg: '±40', t: .10, d: .13, b: .10 },
+  { h: 'Jan', n: 'Clubspeler', avg: '±55', t: .20, d: .22, b: .20 },
+  { h: 'Sanne', n: 'Gevorderd', avg: '±70', t: .30, d: .32, b: .30 },
+  { h: 'Dirk', n: 'Profspeler', avg: '±90', t: .44, d: .44, b: .40 },
+  { h: 'Frank', n: 'Wereldtop', avg: '±110', t: .58, d: .55, b: .50 }];
 let botT = null;
 function botAim(rem, D) {
   if (rem === 50) return [25, 2];
@@ -1189,7 +1198,7 @@ function renderPlay() {
   const hint = dbl()
     ? (left <= 170 ? 'Over ' + left + ' · ' + (path && path.length <= 3 - thrown ? 'uitgooien: ' + path.map(dl).join(' · ') : 'geen uitgooi met ' + plural(3 - thrown, 'pijl', 'pijlen')) : 'Over ' + left)
     : 'Over ' + left;
-  const hintTxt = cur.bt ? '🤖 ' + cur.name + ' gooit…' : (G.online && G.turn !== G.online.me) ? '⏳ ' + cur.name + ' is aan de beurt' : hint;
+  const hintTxt = cur.bt ? '🎯 ' + cur.name + ' gooit…' : (G.online && G.turn !== G.online.me) ? '⏳ ' + cur.name + ' is aan de beurt' : hint;
   const slots = [0, 1, 2].map(i => {
     const d = G.cur[i];
     return h('div', { class: 'slot' + (d ? ' f' : '') }, d ? label(d.n, d.m) : '–');
@@ -1207,7 +1216,7 @@ function renderPlay() {
         G.start + ' · ' + (dbl() ? 'dubbel uit' : 'gewoon uit') + ' · ' + (many ? 'set ' + G.set + ' · ' : '') + 'leg ' + G.legInSet + (window.DC && window.DC.camOn() ? ' · 📷' : '') + (G.online ? ' · 🌐' : '') + (G.tour ? ' · 🏆' : '') + (setup.voice === 'off' ? ' · 🔇' : ' · 🔊')),
       h('button', { type: 'button', onclick: () => { statsOpen = true; render(); } }, 'Stats'),
       h('button', { type: 'button', onclick: doUndo, disabled: !undo.length || !!G.online }, '↶ Terug')),
-    h('div', { class: 'g-cards' }, cards),
+    h('div', { class: 'g-cards' + (cards.length > 2 ? ' many3' : '') }, cards),
     h('div', { class: 'g-input' },
       h('div', { class: 'g-hint' }, hintTxt),
       h('div', { class: 'turn' }, slots, h('div', { class: 'tot' }, h('span', {}, cur.name), h('b', {}, String(sum)))),
@@ -1216,6 +1225,7 @@ function renderPlay() {
       h('div', { class: 'pad m' + mult }, pad)));
   root.classList.toggle('botturn', !!cur.bt || !!(G.online && G.turn !== G.online.me));
   maybeBot();
+  requestAnimationFrame(() => { const on = root.querySelector('.pc.on'); if (on) on.scrollIntoView({ block: 'nearest' }); });
 }
 function syncModal() {
   if (!G) return;
@@ -1356,7 +1366,8 @@ function renderResults(final) {
 
 function render() {
   closeModal();
-  if (TR) renderTrain();
+  if (MG) renderMini();
+  else if (TR) renderTrain();
   else if (!G) renderSetup();
   else if (G.finished) renderResults(true);
   else if (statsOpen) renderResults(false);
@@ -1588,7 +1599,7 @@ function dailyCard() {
     st.today ? h('p', { class: 'dim', style: 'margin:0' }, (st.today.ok ? '✅ Gehaald: ' : '❌ Net niet: ') + st.today.hits + ' van ' + c.goal + ' hits. Morgen komt er een nieuwe.')
       : h('button', { type: 'button', class: 'primary', onclick: () => startTrain('daily') }, 'Start uitdaging'));
 }
-const modeSwitch = () => seg([['match', '🎯 Potje'], ['train', '🏋️ Training'], ['online', '🌐 Online'], ['tour', '🏆 Toernooi']], setup.mode || 'match', v => { setup.mode = v; saveAll(); render(); });
+const modeSwitch = () => { const e = seg([['match', '🎯 Potje'], ['train', '🏋️ Training'], ['mini', '🎉 Minigames'], ['online', '🌐 Online'], ['tour', '🏆 Toernooi']], setup.mode || 'match', v => { setup.mode = v; saveAll(); render(); }); e.classList.add('five'); return e; };
 function trainParts() {
   const rec = store.get('dc.rec', {});
   return Object.entries(TRAIN).map(([k, t]) => h('section', { class: 'box' },
@@ -1664,7 +1675,7 @@ const ACH = [
   ['firstWin', '🏆', 'Eerste zege', 'Win een potje.'], ['wins10', '🥇', 'Veteraan', 'Win 10 potjes.'], ['games10', '🎲', 'Vaste gast', 'Speel 10 potjes.'],
   ['out100', '🎯', 'Grote uitgooi', 'Gooi uit met 100 of meer.'], ['dbl40', '👑', 'Doublekoning', 'Raak minstens 40% van je doubles (min. 10 pogingen).'],
   ['avg60', '🚀', 'Gemiddeld 60', 'Haal 60 of meer gemiddeld in een potje.'], ['bull', '🔴', 'Bullseye!', 'Raak de bull in een potje.'],
-  ['nine', '🌟', 'Negendarter', 'Gooi een leg van 501 uit in 9 pijlen.'], ['bot', '🤖', 'Botbreker', 'Versla een bot van niveau Gevorderd of hoger.'],
+  ['nine', '🌟', 'Negendarter', 'Gooi een leg van 501 uit in 9 pijlen.'], ['bot', '🏅', 'Tegenstander verslagen', 'Versla Sanne of een sterkere tegenstander.'],
   ['botTop', '🦾', 'Wereldtop verslagen', 'Versla de Wereldtop-bot.'], ['train1', '🏋️', 'Eerste training', 'Maak een training of uitdaging af.'],
   ['record', '📈', 'Nieuw record', 'Verbeter je record in een training.'], ['dailyWin', '✅', 'Uitdaging gehaald', 'Haal het doel van de dagelijkse uitdaging.'],
   ['daily3', '🔥', '3 dagen op rij', 'Doe 3 dagen achter elkaar de dagelijkse uitdaging.'], ['daily7', '🌋', '7 dagen op rij', 'Doe 7 dagen achter elkaar de dagelijkse uitdaging.'],
@@ -1712,7 +1723,7 @@ const procIds = new Set();
 const topicOf = c => 'https://ntfy.sh/dartcoach-' + c.toLowerCase();
 const rid = () => Math.random().toString(36).slice(2, 10);
 const genCode = () => { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; return Array.from({ length: 6 }, () => A[Math.floor(Math.random() * A.length)]).join(''); };
-const onCtx = () => (G && G.online) || lobby;
+const onCtx = () => (G && G.online) || (MG && MG.online) || lobby;
 function pub(msg) {
   const c = onCtx(); if (!c) return;
   const url = topicOf(c.code), body = JSON.stringify(msg);
@@ -1741,7 +1752,7 @@ async function poll() {
         handleMsg(m);
         const c2 = onCtx(); if (c2) c2.last = ev.id;
       }
-      if (G && G.online) saveAll();
+      if ((G && G.online) || (MG && MG.online)) saveAll();
     }
   } catch {}
   if (onCtx()) pollT = setTimeout(poll, 1500);
@@ -1759,11 +1770,17 @@ function handleMsg(m) {
     if (idx >= 0 && idx === G.turn) throwDart(m.n, m.m, 'remote');
   } else if (m.k === 'next' && G && G.online) {
     if (G.legDone != null || G.setDone != null) nextLeg(true);
+  } else if (m.k === 'mdart' && MG && MG.online) {
+    const idx = MG.pl.findIndex(p => p.id === 'o' + m.cid);
+    if (idx >= 0 && idx === MG.turn) throwMini(m.n, m.m, true);
+  } else if (m.k === 'quit' && MG && MG.online) {
+    toast((m.name || 'Een speler') + ' stopte het spel'); MG = null; MGU = []; saveAll(); render();
   } else if (m.k === 'quit' && G && G.online) {
     toast((m.name || 'Een speler') + ' stopte het spel'); G = null; undo = []; saveAll(); render();
   }
 }
 function startOnline(cfg, players, me, code, cid, last) {
+  if (cfg.mini) { lobby = null; startMini(cfg.mini, players.map((p, i) => ({ id: 'o' + p.cid, name: p.name, c: i % 8 })), { code, cid, me, last }); startPoll(); return; }
   G = buildGame(cfg, players.map((p, i) => ({ id: 'o' + p.cid, name: p.name, c: i % 8 })));
   G.online = { code, cid, me, last }; lobby = null; undo = []; mult = 1; statsOpen = false; saveAll(); render(); startPoll();
 }
@@ -1775,7 +1792,7 @@ function joinRoom(code) {
   pub({ k: 'join', cid: lobby.cid, name: lobby.name }); startPoll(); render();
 }
 function hostStart() {
-  const cfg = { start: setup.start, out: setup.out, sets: setup.sets, legs: setup.legs };
+  const cfg = lobby.mini ? { mini: lobby.mini } : { start: setup.start, out: setup.out, sets: setup.sets, legs: setup.legs };
   pub({ k: 'start', cid: lobby.cid, cfg, players: lobby.players });
   startOnline(cfg, lobby.players, 0, lobby.code, lobby.cid, lobby.last);
 }
@@ -1788,7 +1805,8 @@ function onlineParts() {
       lobby.host && h('button', { type: 'button', onclick: async () => { const t = 'Speel darts met me in Dartcoach! Kamercode: ' + lobby.code + ' — https://stanb1531-svg.github.io/Dartcoach/'; try { if (navigator.share) { await navigator.share({ text: t }); return; } await navigator.clipboard.writeText(t); toast('Uitnodiging gekopieerd'); } catch {} } }, '📤 Code delen'),
       lobby.host ? h('div', { class: 'chips' }, lobby.players.map((p, i) => h('div', { class: 'chip' }, avatar(p.name, i), h('span', { class: 'cn' }, p.name))))
         : h('p', { style: 'margin:0' }, '✅ Je zit in de kamer als ' + lobby.name + '. Wachten tot de host het spel start…'),
-      lobby.host && h('button', { type: 'button', class: 'primary go', disabled: lobby.players.length < 2, onclick: hostStart }, lobby.players.length < 2 ? 'Wachten op een tegenspeler…' : 'Start spel · ' + plural(lobby.players.length, 'speler', 'spelers')),
+      lobby.host && ME && FR.length > 0 && h('div', { class: 'opt' }, h('label', {}, 'Vrienden uitnodigen'), h('div', { class: 'presets' }, FR.map(f => h('button', { type: 'button', onclick: () => { fetch(NT + 'dartcoach-i-' + f.code.toLowerCase(), { method: 'POST', body: JSON.stringify({ k: 'invite', from: ME.code, name: ME.name, room: lobby.code, t: Date.now() }) }).then(() => toast('Uitnodiging verstuurd naar ' + f.name)).catch(() => toast('Uitnodiging versturen mislukt')); } }, f.name)))),
+      lobby.host && h('button', { type: 'button', class: 'primary go', disabled: lobby.players.length < 2, onclick: hostStart }, lobby.players.length < 2 ? 'Wachten op een tegenspeler…' : (lobby.mini ? 'Start ' + MINI[lobby.mini].name : 'Start spel') + ' · ' + plural(lobby.players.length, 'speler', 'spelers')),
       h('button', { type: 'button', onclick: () => { lobby = null; render(); } }, 'Verlaten'))].filter(Boolean);
   }
   const code = h('input', { type: 'text', placeholder: 'Kamercode', maxlength: '8', autocapitalize: 'characters', autocomplete: 'off', style: 'text-transform:uppercase' });
@@ -1807,7 +1825,7 @@ function onlineParts() {
       h('p', { class: 'dim', style: 'margin:0;font-size:.82rem' }, 'Online werkt via een openbare berichtendienst (ntfy.sh). Deel je code alleen met mensen die je kent. Terug en corrigeren zijn online uitgeschakeld.'))
   ];
 }
-if (G && G.online) startPoll();
+if ((G && G.online) || (MG && MG.online)) startPoll();
 
 // ---------- commentator ----------
 let voiceCache = null;
@@ -2147,17 +2165,17 @@ async function pollInbox() {
 }
 function invitePopup(inv) {
   if (!$('friendsView').hidden) renderFriends();
-  if (G || TR || lobby || $('gameView').hidden) { toast(inv.name + ' nodigt je uit voor een potje. Kijk bij Vrienden.'); return; }
+  if (G || TR || MG || lobby || $('gameView').hidden) { toast(inv.name + ' nodigt je uit voor een potje. Kijk bij Vrienden.'); return; }
   showModal('🎯 Uitnodiging', [h('p', {}, inv.name + ' nodigt je uit voor een potje darts. Meedoen?')],
     [h('button', { type: 'button', class: 'primary', onclick: () => acceptInvite(inv) }, 'Meedoen'), h('button', { type: 'button', onclick: () => { INV = INV.filter(i => i !== inv); saveMe(); closeModal(); } }, 'Later')]);
 }
 function acceptInvite(inv) {
-  if (G || TR || lobby) { toast('Rond eerst je huidige spel af'); return; }
+  if (G || TR || MG || lobby) { toast('Rond eerst je huidige spel af'); return; }
   INV = INV.filter(i => i !== inv); saveMe();
   setup.onName = ME.name; setup.mode = 'online'; saveAll(); showView('gameView'); joinRoom(inv.room);
 }
 function inviteFriend(f) {
-  if (G || TR || lobby) { toast('Rond eerst je huidige spel af'); return; }
+  if (G || TR || MG || lobby) { toast('Rond eerst je huidige spel af'); return; }
   setup.onName = ME.name; setup.mode = 'online'; saveAll(); showView('gameView'); createRoom();
   fetch(NT + 'dartcoach-i-' + f.code.toLowerCase(), { method: 'POST', body: JSON.stringify({ k: 'invite', from: ME.code, name: ME.name, room: lobby.code, t: Date.now() }) })
     .then(() => toast('Uitnodiging verstuurd naar ' + f.name)).catch(() => toast('Uitnodiging versturen mislukt'));
@@ -2228,6 +2246,177 @@ function renderFriends() {
 setInterval(() => { if ($('friendsView') && !$('friendsView').hidden && !document.hidden) { pubProfile(); syncFriends(); } }, 60000);
 if (ME) setTimeout(() => { pubProfile(true); syncFriends(); pollInbox(); }, 1500);
 
+// ---------- minigames (met vrienden, op één telefoon of online) ----------
+const dv = d => (d.n === 25 ? 25 : d.n) * d.m;
+const shortN = n => n.length > 7 ? n.slice(0, 6) + '…' : n;
+const MARK = ['', '／', '✕', '⊗'];
+const HALVE = [15, 16, 'D', 17, 18, 'T', 19, 20, 'B'], HALVE_L = ['15', '16', 'Double', '17', '18', 'Triple', '19', '20', 'Bull'];
+const miniWho = (g, i) => g.pl[i];
+function listBoard(g, sub, bar) {
+  const K = MINI[g.kind], tg = K.target ? K.target(g) : null;
+  return h('div', { class: 'mgl' }, tg != null && h('div', { class: 'mgb' }, tg),
+    g.pl.map((p, j) => h('div', { class: 'row' + (j === g.turn ? ' cur' : '') + (p.out ? ' out' : '') }, avatar(p.name, p.c),
+      h('div', { class: 'who' }, h('b', {}, p.name + (p.out ? ' · uitgespeeld' : '')), h('small', {}, sub ? sub(p, j) : ''), bar && h('div', { class: 'bar' }, h('i', { style: 'width:' + Math.round(bar(p) * 100) + '%' }))),
+      h('div', { class: 'big' }, String(K.shown(p)))))); }
+const MINI = {
+  cricket: { icon: '🎯', name: 'Cricket', tag: 'Sluit de cijfers', min: 2, max: 8,
+    desc: 'Sluit 20, 19, 18, 17, 16, 15 en de bull: elk 3 keer raken (double telt 2, triple 3). Wie een cijfer dicht heeft, scoort er punten mee zolang een ander het nog open heeft. Wie alles dicht heeft én de meeste punten heeft, wint.',
+    init: () => ({ m: { 15: 0, 16: 0, 17: 0, 18: 0, 19: 0, 20: 0, 25: 0 }, pts: 0 }),
+    dart(g, i, n, m) { const p = g.pl[i]; if (!(n in p.s.m)) return; const b = p.s.m[n]; p.s.m[n] = b + m; const extra = m - Math.max(0, Math.min(m, 3 - b));
+      if (extra > 0 && g.pl.some((o, j) => j !== i && o.s.m[n] < 3)) p.s.pts += extra * n; },
+    check(g) { const p = g.pl[g.turn]; const all = Object.values(p.s.m).every(v => v >= 3); return all && g.pl.every((o, j) => j === g.turn || p.s.pts >= o.s.pts) ? g.turn : null; },
+    score: p => p.s.pts + Object.values(p.s.m).reduce((a, v) => a + Math.min(v, 3), 0) / 100, shown: p => p.s.pts,
+    hint: () => 'Sluit 20 t/m 15 en de bull',
+    board: g => h('table', { class: 'tbl mgt' }, h('tr', {}, h('th', {}, ''), g.pl.map((p, j) => h('th', { class: j === g.turn ? 'cur' : '' }, shortN(p.name)))),
+      [20, 19, 18, 17, 16, 15, 25].map(k => h('tr', {}, h('th', {}, k === 25 ? 'Bull' : String(k)), g.pl.map((p, j) => h('td', { class: (j === g.turn ? 'cur ' : '') + (p.s.m[k] >= 3 ? 'shut' : '') }, MARK[Math.min(3, p.s.m[k])])))),
+      h('tr', { class: 'pts' }, h('th', {}, 'Punten'), g.pl.map((p, j) => h('td', { class: j === g.turn ? 'cur' : '' }, String(p.s.pts))))) },
+  atc: { icon: '🕐', name: 'Rond de klok', tag: '1 t/m 20 en bull', min: 1, max: 8,
+    desc: 'Gooi op de 1, dan de 2, dan de 3 enzovoort tot en met de 20 en als laatste de bull. Elke treffer (single, double of triple) brengt je een stap verder. Wie het eerst klaar is, wint.',
+    init: () => ({ t: 1 }),
+    dart(g, i, n) { const p = g.pl[i]; if (p.s.t <= 20 && n === p.s.t) p.s.t++; else if (p.s.t === 21 && n === 25) p.s.t = 22; },
+    check(g) { return g.pl[g.turn].s.t > 21 ? g.turn : null; }, score: p => p.s.t, shown: p => p.s.t > 21 ? '✔' : p.s.t === 21 ? 'Bull' : p.s.t,
+    hint: g => { const t = g.pl[g.turn].s.t; return 'Jouw doel: ' + (t === 21 ? 'de bull' : t); },
+    board: g => listBoard(g, p => 'nog ' + Math.max(0, 22 - p.s.t) + ' te gaan', p => Math.min(1, (p.s.t - 1) / 21)) },
+  shanghai: { icon: '🏮', name: 'Shanghai', tag: '7 rondes', min: 1, max: 8, rounds: 7,
+    desc: 'Elke ronde is er één cijfer (ronde 1 = de 1, ronde 2 = de 2 enzovoort tot 7). Alleen dat cijfer scoort, met double en triple. Gooi je in één beurt een single, een double én een triple van dat cijfer, dan win je meteen: Shanghai!',
+    init: () => ({ pts: 0, fl: 0 }),
+    dart(g, i, n, m) { const p = g.pl[i]; if (n === g.round) { p.s.pts += n * m; p.s.fl |= 1 << (m - 1); } },
+    check(g) { return g.pl[g.turn].s.fl === 7 ? g.turn : null; },
+    turnEnd(g, i) { g.pl[i].s.fl = 0; }, score: p => p.s.pts, shown: p => p.s.pts, target: g => 'Gooi op de ' + g.round,
+    hint: g => 'Ronde ' + g.round + ': alleen de ' + g.round + ' scoort',
+    board: g => listBoard(g, p => 'score') },
+  halve: { icon: '✂️', name: 'Halve-it', tag: '9 rondes, halveren!', min: 1, max: 8, rounds: 9,
+    desc: 'Iedereen begint met 40 punten. Elke ronde heeft een doel: 15, 16, Double, 17, 18, Triple, 19, 20, Bull. Raak je met geen enkele pijl, dan wordt je score gehalveerd. Wie na 9 rondes de meeste punten heeft, wint.',
+    init: () => ({ pts: 40, hit: false }),
+    dart(g, i, n, m) { const p = g.pl[i], t = HALVE[g.round - 1]; let v = 0;
+      if (typeof t === 'number') { if (n === t) v = t * m; } else if (t === 'D') { if (m === 2 && n > 0) v = (n === 25 ? 25 : n) * 2; } else if (t === 'T') { if (m === 3) v = n * 3; } else if (n === 25) v = 25 * m;
+      if (v > 0) { p.s.pts += v; p.s.hit = true; } },
+    turnEnd(g, i) { const p = g.pl[i]; if (!p.s.hit) p.s.pts = Math.floor(p.s.pts / 2); p.s.hit = false; },
+    score: p => p.s.pts, shown: p => p.s.pts, target: g => 'Doel: ' + HALVE_L[g.round - 1],
+    hint: g => 'Doel: ' + HALVE_L[g.round - 1] + ' · mis je alles, dan halveert je score',
+    board: g => listBoard(g, p => p.s.hit ? 'raak deze beurt ✔' : 'nog niet geraakt') },
+  bob: { icon: '🎰', name: "Bob's 27", tag: 'Doubles-spel', min: 1, max: 8, rounds: 20,
+    desc: "Je begint met 27 punten. Elke ronde gooi je op één double (ronde 1 = D1, ronde 2 = D2 … ronde 20 = D20). Per geraakte double krijg je er 2× de waarde bij. Raak je niets, dan gaat dat bedrag er juist af. Bij 0 of lager ben je uitgespeeld. Super voor je doubles!",
+    init: () => ({ pts: 27, h: 0 }),
+    dart(g, i, n, m) { if (n === g.round && m === 2) g.pl[i].s.h++; },
+    turnEnd(g, i) { const p = g.pl[i]; if (p.s.h > 0) p.s.pts += p.s.h * 2 * g.round; else p.s.pts -= 2 * g.round; p.s.h = 0; if (p.s.pts <= 0) p.out = true; },
+    score: p => p.s.pts, shown: p => p.s.pts, target: g => 'Gooi op D' + g.round,
+    hint: g => 'Ronde ' + g.round + ': gooi op D' + g.round,
+    board: g => listBoard(g, p => p.s.h ? p.s.h + 'x geraakt deze beurt' : '') },
+  high: { icon: '🔥', name: 'Hoogste score', tag: '5 rondes', min: 1, max: 8, rounds: 5,
+    desc: 'Vijf rondes van drie pijlen. Alles telt gewoon mee. Wie de meeste punten heeft na vijf rondes, wint. Perfect om snel even te gooien.',
+    init: () => ({ pts: 0 }), dart(g, i, n, m) { g.pl[i].s.pts += dv({ n, m }); },
+    score: p => p.s.pts, shown: p => p.s.pts, hint: () => 'Gooi zo hoog mogelijk',
+    board: g => listBoard(g, p => 'punten') }
+};
+let MGU = [], mgMult = 1;
+const mgSnap = () => JSON.stringify({ pl: MG.pl, turn: MG.turn, round: MG.round, darts: MG.darts });
+function startMini(kind, plist, online) {
+  if (G || TR) return toast('Rond eerst je huidige spel af');
+  const K = MINI[kind];
+  MG = { kind, pl: plist.map(p => ({ id: p.id, name: p.name, c: p.c, s: K.init(), out: false })), turn: 0, round: 1, darts: [], done: null, online: online || null };
+  MGU = []; mgMult = 1; saveAll(); showView('gameView'); render();
+}
+function startMiniLocal(kind) {
+  const ps = setup.sel.map(byId).filter(Boolean), K = MINI[kind];
+  if (ps.length < K.min || ps.length > K.max) return toast('Kies ' + K.min + ' tot ' + K.max + ' spelers');
+  startMini(kind, ps.map(r => ({ id: r.id, name: r.name, c: colorOf(r) })));
+}
+function finishMini(forced) {
+  const K = MINI[MG.kind];
+  const order = MG.pl.map((_, i) => i).sort((a, b) => (b === forced) - (a === forced) || K.score(MG.pl[b]) - K.score(MG.pl[a]));
+  const top = K.score(MG.pl[order[0]]);
+  const winners = forced != null ? [forced] : order.filter(i => K.score(MG.pl[i]) === top);
+  MG.done = { order, winners, shanghai: forced != null && MG.kind === 'shanghai' };
+  saveAll(); render(); confetti(100);
+}
+function endMiniTurn() {
+  const K = MINI[MG.kind], i = MG.turn;
+  if (K.turnEnd) K.turnEnd(MG, i);
+  MG.darts = [];
+  if (MG.pl.every(p => p.out)) return finishMini(null);
+  let t = i, wrapped = false;
+  for (let k = 0; k < MG.pl.length; k++) { t = (t + 1) % MG.pl.length; if (t === 0) wrapped = true; if (!MG.pl[t].out) break; }
+  if (wrapped) MG.round++;
+  MG.turn = t;
+  if (K.rounds && MG.round > K.rounds) return finishMini(null);
+}
+function throwMini(n, m, remote) {
+  if (!MG || MG.done || MG.darts.length >= 3) return;
+  if (MG.online && !remote && MG.turn !== MG.online.me) return;
+  if (MG.online && !remote) pub({ k: 'mdart', cid: MG.online.cid, n, m });
+  if (!MG.online) { MGU.push(mgSnap()); if (MGU.length > 120) MGU.shift(); }
+  const K = MINI[MG.kind], i = MG.turn;
+  MG.darts.push({ n, m }); K.dart(MG, i, n, m);
+  const w = K.check ? K.check(MG) : null;
+  if (w != null) { if (K.turnEnd) K.turnEnd(MG, i); MG.darts = []; return finishMini(w); }
+  if (MG.darts.length >= 3) endMiniTurn();
+  saveAll(); render();
+}
+function mgUndo() {
+  if (!MG || MG.online || !MGU.length) return;
+  Object.assign(MG, JSON.parse(MGU.pop())); MG.done = null; saveAll(); render();
+}
+function stopMini() {
+  if (!confirm('Dit spel stoppen? De stand gaat verloren.')) return;
+  if (MG && MG.online) pub({ k: 'quit', cid: MG.online.cid, name: MG.pl[MG.online.me].name });
+  MG = null; MGU = []; saveAll(); render();
+}
+function renderMini() {
+  const root = $('gameRoot'); root.className = 'g-play';
+  if (MG.done) return renderMiniEnd();
+  const K = MINI[MG.kind], cur = MG.pl[MG.turn], mine = !MG.online || MG.turn === MG.online.me;
+  const slots = [0, 1, 2].map(k => { const d = MG.darts[k]; return h('div', { class: 'slot' + (d ? ' f' : '') }, d ? label(d.n, d.m) : '–'); });
+  const pad = [];
+  for (let n = 1; n <= 20; n++) pad.push(h('button', { type: 'button', class: 'n', onclick: () => throwMini(n, mgMult) }, (mgMult === 2 ? 'D' : mgMult === 3 ? 'T' : '') + n));
+  pad.push(h('button', { type: 'button', onclick: () => throwMini(25, 1) }, '25'), h('button', { type: 'button', onclick: () => throwMini(25, 2) }, 'Bull'),
+    h('button', { type: 'button', class: 'wide', onclick: () => throwMini(0, 1) }, 'Mis'),
+    h('button', { type: 'button', 'aria-label': 'Laatste pijl terug', onclick: mgUndo, disabled: !MGU.length || !!MG.online }, '⌫'));
+  const hint = mine ? cur.name + ' · ' + K.hint(MG) : '⏳ ' + cur.name + ' is aan de beurt';
+  root.replaceChildren(
+    h('div', { class: 'g-top' }, h('button', { type: 'button', onclick: stopMini }, 'Stop'),
+      h('div', { class: 'g-info' }, K.icon + ' ' + K.name + ' · ' + (K.rounds ? 'ronde ' + Math.min(MG.round, K.rounds) + ' van ' + K.rounds : 'ronde ' + MG.round)),
+      h('button', { type: 'button', onclick: mgUndo, disabled: !MGU.length || !!MG.online }, '↶ Terug')),
+    h('div', { class: 'g-cards mg' }, K.board(MG)),
+    h('div', { class: 'g-input' }, h('div', { class: 'g-hint' }, hint), h('div', { class: 'turn' }, slots, h('div', { class: 'tot' }, h('span', {}, cur.name), h('b', {}, String(MG.darts.reduce((t, d) => t + dv(d), 0))))),
+      h('div', { class: 'mult' }, [[1, 'Single'], [2, 'Double'], [3, 'Triple']].map(([m, t]) => h('button', { type: 'button', 'aria-pressed': String(mgMult === m), onclick: () => { mgMult = m; render(); } }, t))),
+      h('div', { class: 'pad m' + mgMult }, pad)));
+  root.classList.toggle('botturn', !mine);
+  requestAnimationFrame(() => { const on = root.querySelector('.cur'); if (on) on.scrollIntoView({ block: 'nearest' }); });
+}
+function renderMiniEnd() {
+  const root = $('gameRoot'); root.className = 'res'; root.classList.remove('botturn');
+  const K = MINI[MG.kind], d = MG.done, win = d.winners.map(i => MG.pl[i].name);
+  const medal = ['🥇', '🥈', '🥉'];
+  root.replaceChildren(
+    h('div', { class: 'banner' }, h('h1', {}, d.shanghai ? '🏮 Shanghai!' : win.length > 1 ? '🤝 Gelijkspel!' : '🏆 ' + win[0] + ' wint!'),
+      h('p', {}, K.icon + ' ' + K.name + (win.length > 1 ? ' · ' + win.join(' & ') : ''))),
+    h('section', { class: 'box' }, h('h2', {}, 'Eindstand'),
+      h('ul', { class: 'plain' }, d.order.map((i, r) => { const p = MG.pl[i]; return h('li', { class: 'row-b', style: 'padding:6px 0' },
+        h('span', {}, (d.winners.includes(i) ? '🥇' : medal[r] || String(r + 1) + '.') + ' ' + p.name), h('b', {}, K.shown(p) + (MG.kind === 'cricket' ? ' pnt' : ''))); }))),
+    h('div', { class: 'actions' },
+      !MG.online && h('button', { type: 'button', class: 'primary go', onclick: () => startMini(MG.kind, MG.pl.map(p => ({ id: p.id, name: p.name, c: p.c }))) }, 'Nog een keer'),
+      !MG.online && MGU.length > 0 && h('button', { type: 'button', onclick: mgUndo }, 'Laatste pijl corrigeren'),
+      h('button', { type: 'button', onclick: () => { MG = null; MGU = []; saveAll(); render(); } }, 'Klaar')));
+}
+function miniParts(playersBox) {
+  if (lobby && lobby.mini) return onlineParts();
+  const k = MINI[setup.mini] ? setup.mini : 'cricket', K = MINI[k], n = setup.sel.length, can = n >= K.min && n <= K.max;
+  const name = h('input', { type: 'text', placeholder: 'Jouw naam', maxlength: '20', value: setup.onName || (meName() === 'Jij' ? '' : meName()), oninput: e => { setup.onName = e.target.value; saveAll(); } });
+  return [
+    h('section', { class: 'box' }, h('h2', {}, '🎉 Minigames'),
+      h('p', { class: 'dim', style: 'margin:0' }, 'Speel met vrienden, op één telefoon of online. Kies een spel:'),
+      h('div', { class: 'mg-pick' }, Object.entries(MINI).map(([id, x]) => h('button', { type: 'button', class: 'mgc' + (id === k ? ' on' : ''), 'aria-pressed': String(id === k), onclick: () => { setup.mini = id; saveAll(); render(); } },
+        h('span', { class: 'ic' }, x.icon), h('b', {}, x.name), h('small', {}, x.tag)))),
+      h('p', { class: 'dim', style: 'margin:0;font-size:.9rem' }, K.desc)),
+    playersBox,
+    h('section', { class: 'box' },
+      h('button', { type: 'button', class: 'primary go', disabled: !can, onclick: () => startMiniLocal(k) }, can ? 'Start ' + K.name + ' · ' + plural(n, 'speler', 'spelers') : n < K.min ? 'Kies minstens ' + plural(K.min, 'speler', 'spelers') : 'Maximaal ' + K.max + ' spelers'),
+      h('div', { class: 'opt' }, h('label', {}, 'Liever online, ieder op zijn eigen telefoon? Jouw naam:'), name),
+      h('button', { type: 'button', onclick: () => { if (!onlineName() || onlineName() === 'Jij') return toast('Vul eerst je naam in'); createRoom(); lobby.mini = k; render(); } }, '🌐 Online met vrienden (max. 4)'))
+  ];
+}
+
 // ---------- weekplan, welkom en feedback ----------
 const FB_URL = NT + 'dartcoach-fb-f4rdd5n9wc6dz8';
 const weekStart = () => { const d = amsDate(), dow = (new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7; return addDays(d, -dow); };
@@ -2264,7 +2453,7 @@ function planCard() {
 function welcomeCard() {
   if (store.get('dc.seen', false)) return null;
   return h('section', { class: 'box daily' }, h('h2', {}, 'Welkom bij Dartcoach 👋'),
-    h('ul', { class: 'plain' }, [['🎯', 'Spel', 'Scoor je potje, ook tegen een bot of met vrienden online.'], ['📷', 'Analyse', 'Zet je telefoon opzij van je werparm. De camera analyseert je worp.'], ['👥', 'Vrienden', 'Deel je code en vergelijk jullie statistieken in een ranglijst.']]
+    h('ul', { class: 'plain' }, [['🎯', 'Spel', 'Scoor je potje, ook tegen een tegenstander op de telefoon of met vrienden online.'], ['📷', 'Analyse', 'Zet je telefoon opzij van je werparm. De camera kijkt mee en geeft je tips over je worp.'], ['👥', 'Vrienden', 'Deel je code en vergelijk jullie statistieken in een ranglijst.']]
       .map(([i, a, b]) => h('li', { style: 'display:grid;grid-template-columns:34px 1fr;gap:8px' }, h('span', { style: 'font-size:1.5rem' }, i), h('span', {}, h('b', {}, a), h('br'), h('small', { class: 'dim' }, b))))),
     h('button', { type: 'button', class: 'primary', onclick: () => { store.set('dc.seen', true); render(); } }, 'Aan de slag'));
 }
